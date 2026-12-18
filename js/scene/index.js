@@ -44,7 +44,24 @@ on("snapshot", (snap) => {
   if (snap.stalls) shop.setStalls(snap.stalls.slots, snap.stalls.unlocked);
   for (const fn of extras) fn.update?.(snap);
 });
+// Adaptive quality: on slow GPUs, step the render resolution down (and finally soften shadows)
+// until frames take under ~40 ms, so the UI stays responsive.
+const quality = { ratio: Math.min(devicePixelRatio, 2), slow: 0, frames: 0, lastT: performance.now(), level: 0 };
+function adaptQuality() {
+  const now = performance.now(), ft = now - quality.lastT;
+  quality.lastT = now;
+  if (document.hidden || ft > 1000) return; // ignore backgrounded tabs and long pauses
+  quality.frames++;
+  quality.slow = quality.slow * 0.95 + (ft > 40 ? 1 : 0) * 0.05;
+  if (quality.frames > 90 && quality.slow > 0.6 && quality.level < 3) {
+    quality.level++;
+    quality.frames = 0; quality.slow = 0;
+    if (quality.level === 3) { renderer.shadowMap.type = THREE.BasicShadowMap; renderer.shadowMap.needsUpdate = true; }
+    else { quality.ratio = Math.max(0.6, quality.ratio * 0.75); renderer.setPixelRatio(quality.ratio); renderer.setSize(innerWidth, innerHeight); }
+  }
+}
 on("frame", (dt) => {
+  adaptQuality();
   t += dt;
   shop.update(t, dt, last?.minute);
   world.frame(dt);
@@ -76,7 +93,7 @@ export function tableAnchor(id) {
 }
 export function addExtra(obj) { extras.push(obj); }
 addExtra(createEvents(scene, world));
-export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, tableAnchor, addExtra,
+export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, tableAnchor, addExtra, quality,
   debugCounts: () => ({ customers: world.customers.size, helpers: world.helpers.length, tables: world.tables.length }) };
 if (window.__hjk) window.__hjk.scene = sceneApi;
 

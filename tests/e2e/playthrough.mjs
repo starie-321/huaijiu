@@ -15,8 +15,15 @@ const FOOD = { "Kaya toast set": ["kaya_toast", 3.0], "Soft-boiled eggs": ["soft
 const ARGS = process.argv.slice(2);
 const EVENTS = ARGS.length ? ARGS.map((a) => (a === "normal" ? "" : a))
   : ["", "cny", "rain", "inspector", "fourd", "booking", "outage", "reporter", "midautumn", "celebration"];
-const SPEED = Number(process.env.HJK_SPEED || 12);
+const SPEED = Number(process.env.HJK_SPEED || 3);
+const PLAY_UNTIL = Number(process.env.HJK_UNTIL || 690); // play by hand until 11:30, then fast-forward
 
+const tap = (page, sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el || el.disabled) return false; el.click(); return true; }, sel);
+async function pourFor(page, ms) {
+  await page.evaluate(() => document.getElementById("btn-pour").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true })));
+  await page.waitForTimeout(ms);
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+}
 const server = await startServer();
 const browser = await launch();
 let failed = 0;
@@ -43,16 +50,20 @@ for (const ev of EVENTS) {
     while (true) {
       const s = await page.evaluate(() => window.__hjk.last);
       if (s.phase !== "open") break;
-      if (await page.$("#coach:not([hidden]) [data-next]")) await page.click("#coach [data-next]").catch(() => {});
+      if (s.minute >= PLAY_UNTIL) {
+        await page.evaluate(() => { for (let i = 0; i < 2000; i++) if (window.__hjk.engine.step(1.0).phase !== "open") break; });
+        continue;
+      }
+      await tap(page, "#coach:not([hidden]) [data-next]");
       const f = s.orders.find((o) => FOOD[o.text]);
       if (f) {
         const [kind, secs] = FOOD[f.text];
         const sel = `#brew [data-food="${kind}"]`;
         if (await page.$(`${sel}:not([disabled])`)) {
           const before = await page.evaluate(() => window.__hjk.fx.length);
-          await page.click(sel).catch(() => {});
+          await tap(page, sel);
           await page.waitForTimeout(secs * 800);
-          await page.click(sel).catch(() => {});
+          await tap(page, sel);
           const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
           if (fx.includes("served_ok")) stats.food++;
         }
@@ -62,22 +73,18 @@ for (const ev of EVENTS) {
       if (s2.orders.some((x) => x.text === "The usual")) stats.usual++;
       const o = s2.orders.find((x) => x.item === "drink" && x.text !== "The usual");
       if (o && await page.$(`.ticket[data-id="${o.id}"]`)) {
-        await page.click(`.ticket[data-id="${o.id}"]`).catch(() => {});
+        await tap(page, `.ticket[data-id="${o.id}"]`);
         const d = parseLingo(o.text);
         for (const k of ["base", "milk", "sugar", "temp"]) {
           const sel = `#brew .chips[data-k=${k}] .chip[data-v=${d[k]}]:not([disabled])`;
-          if (await page.$(sel)) await page.click(sel).catch(() => {});
+          await tap(page, sel);
         }
         const band = 0.55 + ((o.id * 13) % 17) / 100;
         const pour = await page.$("#btn-pour:not([disabled])");
         const stillThere = await page.evaluate((id) => window.__hjk.last.orders.some((x) => x.id === id), o.id);
         if (pour && stillThere) {
           const before = await page.evaluate(() => window.__hjk.fx.length);
-          const box = await pour.boundingBox();
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          await page.mouse.down();
-          await page.waitForTimeout(band * 1600 / (s2.pour_speed || 1));
-          await page.mouse.up();
+          await pourFor(page, band * 1600 / (s2.pour_speed || 1));
           await page.waitForTimeout(60);
           const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
           if (fx.includes("served_ok")) stats.drinks++;

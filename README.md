@@ -8,6 +8,8 @@ The game rules are a pure-Python engine (`engine/`) that runs in the browser thr
 Three.js draws the shop, plain HTML/CSS draws the UI, and Web Audio generates all music and sound.
 There are no model, texture or audio files: everything is built in code.
 
+**New here? See [QUICKSTART.md](QUICKSTART.md)**: double-click `start.bat` (Windows) or run `./start.sh` (Mac/Linux).
+
 ## How to play
 - **Day (6am–6pm):** orders appear as tickets across the top. Click a ticket, pick the drink
   (base, milk, sugar, hot/iced) in the **Drinks counter**, then **hold Pour** and let go inside the green band.
@@ -41,6 +43,10 @@ The cheat-sheet opens automatically on days 1–3 (press **L** any time).
 | Mouse drag / wheel | orbit / zoom the camera |
 
 ## Run locally
+```bash
+./start.sh          # or start.bat on Windows; opens the browser for you
+```
+or manually:
 ```bash
 python3 -m http.server 8000
 ```
