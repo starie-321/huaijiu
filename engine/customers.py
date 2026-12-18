@@ -1,0 +1,256 @@
+"""Tables, parties and customers: arrival, seating, ordering, patience, leaving."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .clock import arrival_rate
+from .menu import FOODS, Drink, random_drink
+
+KINDS = {
+    "office": {"patience_min": 4, "stay": (10, 20)},
+    "uncle": {"patience_min": 9, "stay": (40, 90)},
+    "auntie": {"patience_min": 6, "stay": (25, 45), "party": (2, 3)},
+    "student": {"patience_min": 5, "stay": (15, 30), "party": (1, 2)},
+    "trishaw": {"patience_min": 7, "stay": (15, 25)},
+}
+NAMES = {
+    "office": ["Office guy", "Clerk", "Bank teller", "Salesman"],
+    "uncle": ["Uncle", "Ah Pek", "Lao Uncle"],
+    "auntie": ["Auntie", "Ah Soh", "Makcik"],
+    "student": ["Student", "Ah Boy", "Ah Girl"],
+    "trishaw": ["Trishaw uncle", "Lorry driver"],
+}
+MAX_QUEUE = 4
+WALK_MIN = 1.0
+FOOD_CHANCE = 0.3
+WRONG_PENALTY = 0.2
+
+
+def kind_weights(minute: float) -> dict:
+    if minute < 600:
+        return {"office": 4, "uncle": 3, "auntie": 2, "student": 1, "trishaw": 2}
+    if minute < 840:
+        return {"office": 4, "uncle": 2, "auntie": 2, "student": 1, "trishaw": 2}
+    return {"office": 1, "uncle": 3, "auntie": 3, "student": 4, "trishaw": 1}
+
+
+@dataclass
+class Customer:
+    id: int
+    kind: str
+    name: str
+    party_id: int
+    state: str = "queued"  # queued|walking_in|seated|served|leaving
+    table: int | None = None
+    seat: int | None = None
+    patience: float = 1.0
+    patience_min: float = 5.0
+    timer: float = 0.0
+    stay: float = 10.0
+    scores: list = field(default_factory=list)
+    mood: str = ""  # happy|angry once leaving
+    regular: str | None = None
+    order_text: str | None = None
+    fixed_order: object = None
+
+    @property
+    def satisfaction(self) -> float:
+        return sum(self.scores) / len(self.scores) if self.scores else 0.0
+
+
+@dataclass
+class Order:
+    id: int
+    customer_id: int
+    item: object  # Drink | food str
+    created_minute: float
+    text: str | None = None
+
+
+@dataclass
+class Table:
+    id: int
+    dirty: bool = False
+    party: list = field(default_factory=list)
+    reserved: bool = False
+    used: bool = False  # someone was served here since it was last cleared
+
+
+class Shop:
+    def __init__(self, rng, n_tables: int = 6, seats: int = 4):
+        self.rng = rng
+        self.seats = seats
+        self.tables = [Table(i) for i in range(n_tables)]
+        self.queue: list[int] = []
+        self.parties: dict[int, list[int]] = {}
+        self.customers: dict[int, Customer] = {}
+        self.orders: dict[int, Order] = {}
+        self.mods: dict = {}
+        self._next = 1
+        self._fx: list[dict] = []
+        self.minute = 0.0
+
+    # ------------------------------------------------------------ helpers
+    def _id(self) -> int:
+        self._next += 1
+        return self._next
+
+    def add_table(self) -> None:
+        self.tables.append(Table(len(self.tables)))
+
+    def spawn_party(self, kind: str | None = None, size: int | None = None,
+                    names: list | None = None) -> int | None:
+        if kind is None:
+            w = kind_weights(self.minute)
+            kind = self.rng.choices(list(w), weights=list(w.values()))[0]
+        spec = KINDS[kind]
+        if size is None:
+            lo, hi = spec.get("party", (1, 1))
+            size = self.rng.randint(lo, hi)
+        if len(self.queue) >= MAX_QUEUE:
+            return None
+        pid = self._id()
+        members = []
+        for i in range(size):
+            cid = self._id()
+            name = names[i] if names and i < len(names) else self.rng.choice(NAMES[kind])
+            pm = spec["patience_min"] * self.mods.get("patience", 1.0)
+            c = Customer(cid, kind, name, pid, patience_min=pm,
+                         stay=self.rng.uniform(*spec["stay"]) * self.mods.get("stay", 1.0))
+            self.customers[cid] = c
+            members.append(cid)
+            self._fx.append({"type": "customer_arrived", "id": cid})
+        self.parties[pid] = members
+        self.queue.append(pid)
+        return pid
+
+    def _members(self, pid):
+        return [self.customers[c] for c in self.parties.get(pid, []) if c in self.customers]
+
+    def _free_table(self, size: int, pid: int):
+        for t in self.tables:
+            if not t.dirty and not t.party and not t.reserved and size <= self.seats:
+                return t
+        return None
+
+    def _seat_queue(self):
+        for pid in list(self.queue):
+            members = self._members(pid)
+            if not members:
+                self.queue.remove(pid)
+                continue
+            t = self._free_table(len(members), pid)
+            if t is None:
+                continue
+            self.queue.remove(pid)
+            for seat, c in enumerate(members):
+                c.state, c.table, c.seat, c.timer = "walking_in", t.id, seat, WALK_MIN
+                t.party.append(c.id)
+
+    def _place_orders(self, c: Customer, can_make):
+        items = []
+        if c.fixed_order is not None and can_make(c.fixed_order):
+            items.append(c.fixed_order)
+        else:
+            for _ in range(12):
+                d = random_drink(self.rng)
+                if can_make(d):
+                    items.append(d)
+                    break
+            foods = [f for f in FOODS + tuple(self.mods.get("extra_foods", ())) if can_make(f)]
+            if foods and (not items or self.rng.random() < FOOD_CHANCE):
+                items.append(self.rng.choice(foods))
+        if not items:
+            self._fx.append({"type": "sold_out", "id": c.id})
+            self._leave(c, "angry")
+            return
+        for i, item in enumerate(items):
+            o = Order(self._id(), c.id, item, self.minute,
+                      c.order_text if i == 0 and c.order_text else None)
+            self.orders[o.id] = o
+            self._fx.append({"type": "order_placed", "id": o.id, "customer_id": c.id})
+
+    def _leave(self, c: Customer, mood: str):
+        c.state, c.mood, c.timer = "leaving", mood, WALK_MIN
+        for oid in [o.id for o in self.orders.values() if o.customer_id == c.id]:
+            del self.orders[oid]
+        if c.party_id in self.queue and all(m.state == "leaving" for m in self._members(c.party_id)):
+            self.queue.remove(c.party_id)
+        if c.table is not None:
+            t = self.tables[c.table]
+            if c.id in t.party:
+                t.party.remove(c.id)
+            if c.scores:
+                t.used = True
+            if not t.party and t.used:
+                t.used, t.dirty = False, True
+                self._fx.append({"type": "table_dirty", "table": t.id})
+        self._fx.append({"type": f"customer_left_{mood}", "id": c.id, "kind": c.kind,
+                         "satisfaction": c.satisfaction, "regular": c.regular})
+
+    # ------------------------------------------------------------- public
+    def update(self, game_minutes: float, minute: float, reputation: float, can_make) -> list:
+        self.minute = minute
+        rate = arrival_rate(minute, reputation) * self.mods.get("arrival", 1.0)
+        if game_minutes > 0 and self.rng.random() < rate * game_minutes:
+            self.spawn_party()
+        self._seat_queue()
+        drain = self.mods.get("drain", 1.0)
+        for c in list(self.customers.values()):
+            if c.state in ("queued", "seated"):
+                c.patience -= game_minutes * drain / c.patience_min
+                if c.patience <= 0:
+                    c.patience = 0.0
+                    self._leave(c, "angry")
+            elif c.state == "walking_in":
+                c.timer -= game_minutes
+                if c.timer <= 0:
+                    c.state = "seated"
+                    self._place_orders(c, can_make)
+            elif c.state == "served":
+                c.timer -= game_minutes
+                if c.timer <= 0:
+                    self._leave(c, "happy")
+            elif c.state == "leaving":
+                c.timer -= game_minutes
+                if c.timer <= 0:
+                    del self.customers[c.id]
+                    members = self.parties.get(c.party_id, [])
+                    if not any(m in self.customers for m in members):
+                        self.parties.pop(c.party_id, None)
+        fx, self._fx = self._fx, []
+        return fx
+
+    def serve(self, order_id: int, item, quality: float):
+        o = self.orders.get(order_id)
+        if o is None:
+            return ("no_order", None)
+        c = self.customers[o.customer_id]
+        if o.item != item:
+            c.patience = max(0.0, c.patience - WRONG_PENALTY)
+            return ("wrong", c)
+        c.scores.append(max(0.0, min(1.0, quality)) * (0.5 + 0.5 * c.patience))
+        del self.orders[order_id]
+        if not any(x.customer_id == c.id for x in self.orders.values()):
+            c.state, c.timer = "served", c.stay
+        return ("ok", c)
+
+    def clear(self, table_id: int) -> bool:
+        if not (0 <= table_id < len(self.tables)):
+            return False
+        t = self.tables[table_id]
+        if t.dirty and not t.party:
+            t.dirty = False
+            return True
+        return False
+
+    def close(self) -> list:
+        """End of day: everyone leaves. Served customers happy, others neutral."""
+        for c in list(self.customers.values()):
+            if c.state == "served":
+                self._leave(c, "happy")
+            elif c.state != "leaving":
+                self._leave(c, "neutral")
+        self.queue.clear()
+        fx, self._fx = self._fx, []
+        return fx
