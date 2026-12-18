@@ -26,6 +26,7 @@ export function act(action) {
   return r;
 }
 on("act", (a) => act(a));
+hjk.act = act;
 
 function publish(snap) {
   hjk.last = snap;

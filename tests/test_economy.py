@@ -83,3 +83,13 @@ def test_price_bounds_and_factor():
     e.set_price("kopi", 120)
     assert e.price_factor(Drink("kopi")) == pytest.approx(0.6)
     assert e.price_factor(Drink("teh")) == 1.0
+
+
+def test_angry_share_penalty():
+    e = Economy()
+    for _ in range(7):
+        e.record_customer(1.0)
+    for _ in range(3):
+        e.record_angry()
+    s = e.close_day(wages=0)
+    assert s["rep_change"] == pytest.approx(0.2 - 0.3 * 0.3)

@@ -6,8 +6,8 @@ from .menu import DEFAULT_PRICES, Drink, ingredients, price_of
 START_MONEY = 2000
 START_STOCK = {"coffee": 70, "tea": 60, "condensed": 55, "evaporated": 40, "sugar": 150,
                "milo": 20, "bread": 40, "kaya": 20, "eggs": 40, "ice": 70}
-STOCK_COST = {"coffee": 10, "tea": 10, "condensed": 15, "evaporated": 15, "sugar": 2,
-              "milo": 20, "bread": 5, "kaya": 10, "eggs": 10, "ice": 3}
+STOCK_COST = {"coffee": 20, "tea": 20, "condensed": 30, "evaporated": 30, "sugar": 4,
+              "milo": 40, "bread": 10, "kaya": 20, "eggs": 20, "ice": 6}
 LOAN_STEP = 1000
 LOAN_MAX = 5000
 LOAN_INTEREST = 0.10
@@ -128,7 +128,9 @@ class Economy:
         self.money -= repaid
         sats = d["satisfaction"]
         mean = sum(sats) / len(sats) if sats else 0.0
-        change = _clamp((mean - 0.6) * 0.5, -0.3, 0.3) - min(0.3, 0.02 * d["angry"]) + d["bonus_rep"]
+        total = d["angry"] + d["served"]
+        angry_share = d["angry"] / total if total else 0.0
+        change = _clamp((mean - 0.6) * 0.5, -0.3, 0.3) - 0.3 * angry_share + d["bonus_rep"]
         if self.loan > 0:
             change -= 0.1
         change = round(change, 4)
