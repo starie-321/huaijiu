@@ -27,6 +27,10 @@ try {
     check(true, "shop opened");
     await page.waitForFunction(() => window.__hjk.scene.debugCounts().customers > 0, null, { timeout: 30000 });
     check(true, "customers appear in the 3D scene");
+    await page.waitForFunction(() => window.__hjk.audio.state() === "running", null, { timeout: 5000 });
+    check(true, "audio running after click");
+    await page.waitForFunction(() => window.__hjk.audio.currentMood() === window.__hjk.audio.wantMood(), null, { timeout: 3000 });
+    check(true, "music follows the game mood (" + (await page.evaluate(() => window.__hjk.audio.currentMood())) + ")");
     await page.waitForFunction(() => window.__hjk.last?.phase === "ledger", null, { timeout: 90000 });
     check(true, "ledger reached");
     check(await page.isVisible("#btn-next"), "ledger screen shown");
