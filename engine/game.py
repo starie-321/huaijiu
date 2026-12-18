@@ -5,7 +5,8 @@ import random
 
 from .clock import Clock, MAX_STEP
 from .customers import Shop
-from .economy import Economy
+from .economy import Economy, STOCK_COST
+from .menu import DEFAULT_PRICES
 from .menu import FOODS, Drink, drink_from_dict, ingredients, item_text
 from .staff import Staff, TOWKAY_CLEAR_SECONDS
 
@@ -197,7 +198,8 @@ class Game:
                        for o in s.orders.values()],
             "helpers": self.staff.snapshot(),
             "stock": dict(self.econ.stock), "prices": dict(self.econ.prices),
-            "sold_out": self.sold_out(),
+            "sold_out": self.sold_out(), "stock_cost": dict(STOCK_COST),
+            "price_defaults": dict(DEFAULT_PRICES), "helper_count": self.staff.count,
             "ledger": self.ledger, "fx": fx,
         }
 

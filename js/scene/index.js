@@ -17,7 +17,7 @@ container.append(renderer.domElement);
 const scene = new THREE.Scene();
 const V = 8.5;
 const cam = new THREE.OrthographicCamera(-V * innerWidth / innerHeight, V * innerWidth / innerHeight, V, -V, 0.1, 200);
-cam.position.set(17, 12.5, 17);
+cam.position.set(34, 25, 34);
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.target.set(-0.3, 0.9, 1.2);
 Object.assign(controls, { enableDamping: true, enablePan: false, minZoom: 0.7, maxZoom: 2.2, maxPolarAngle: 1.25, minPolarAngle: 0.5, minAzimuthAngle: 0.1, maxAzimuthAngle: 1.45 });

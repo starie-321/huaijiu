@@ -1,6 +1,16 @@
 // End-to-end smoke test: boot, play a fast day, reach the ledger, no page errors.
 import { launch, startServer, openPage, check } from "./lib.mjs";
 
+function parseLingo(text) {
+  const t = text.toLowerCase();
+  return {
+    base: t.startsWith("yuan yang") ? "yuanyang" : t.split(/[\s-]/)[0],
+    milk: /-o\b/.test(t) ? "none" : /-c\b|\bsi\b/.test(t) ? "evaporated" : "condensed",
+    sugar: t.includes("siew dai") ? "less" : t.includes("ga dai") ? "more" : t.includes("kosong") ? "none" : "normal",
+    temp: t.includes("peng") ? "iced" : "hot",
+  };
+}
+
 const server = await startServer();
 const browser = await launch();
 let failed = false;
@@ -19,6 +29,42 @@ try {
     check(true, "customers appear in the 3D scene");
     await page.waitForFunction(() => window.__hjk.last?.phase === "ledger", null, { timeout: 90000 });
     check(true, "ledger reached");
+    check(await page.isVisible("#btn-next"), "ledger screen shown");
+    await page.click("#btn-next");
+    await page.waitForFunction(() => window.__hjk.last?.phase === "briefing" && window.__hjk.last.day === 2, null, { timeout: 10000 });
+    check(true, "day 2 briefing");
+    await page.waitForTimeout(300);
+    await page.reload();
+    await page.waitForSelector("#btn-continue", { timeout: 120000 });
+    await page.click("#btn-continue");
+    await page.waitForFunction(() => window.__hjk.last?.day === 2, null, { timeout: 10000 });
+    check(true, "continue restores day 2");
+    check(errors.length === 0, "no page errors " + JSON.stringify(errors));
+    await page.close();
+  }
+  console.log("case: bot brews through the UI");
+  {
+    const { page, errors } = await openPage(browser, `${server.url}/?speed=1`);
+    await page.waitForSelector("#btn-new", { timeout: 120000 });
+    await page.click("#btn-new");
+    await page.click("#btn-start");
+    await page.waitForFunction(() => window.__hjk.last.orders.some((o) => o.item === "drink"), null, { timeout: 60000 });
+    check((await page.$$(".ticket")).length >= 1, "ticket on the rail");
+    const o = await page.evaluate(() => window.__hjk.last.orders.find((x) => x.item === "drink"));
+    await page.click(`.ticket[data-id="${o.id}"]`);
+    const d = parseLingo(o.text);
+    for (const k of ["base", "milk", "sugar", "temp"]) {
+      const sel = `#brew .chips[data-k=${k}] .chip[data-v=${d[k]}]`;
+      if (await page.$(sel)) await page.click(sel);
+    }
+    const band = 0.55 + ((o.id * 13) % 17) / 100;
+    const box = await (await page.$("#btn-pour")).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(band * 1600);
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__hjk.fx.includes("served_ok"), null, { timeout: 3000 });
+    check(true, `served "${o.text}" through the brew panel`);
     check(errors.length === 0, "no page errors " + JSON.stringify(errors));
     await page.close();
   }

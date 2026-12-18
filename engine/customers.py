@@ -7,11 +7,12 @@ from .clock import arrival_rate
 from .menu import FOODS, Drink, random_drink
 
 KINDS = {
-    "office": {"patience_min": 4, "stay": (10, 20)},
-    "uncle": {"patience_min": 9, "stay": (30, 60)},
-    "auntie": {"patience_min": 6, "stay": (25, 45), "party": (2, 3)},
-    "student": {"patience_min": 5, "stay": (15, 30), "party": (1, 2)},
-    "trishaw": {"patience_min": 7, "stay": (15, 25)},
+    # patience_min: game minutes until patience runs out (1 real second = 1.5 game minutes)
+    "office": {"patience_min": 50, "stay": (10, 20)},
+    "uncle": {"patience_min": 110, "stay": (30, 60)},
+    "auntie": {"patience_min": 75, "stay": (25, 45), "party": (2, 3)},
+    "student": {"patience_min": 60, "stay": (15, 30), "party": (1, 2)},
+    "trishaw": {"patience_min": 85, "stay": (15, 25)},
 }
 NAMES = {
     "office": ["Office guy", "Clerk", "Bank teller", "Salesman"],

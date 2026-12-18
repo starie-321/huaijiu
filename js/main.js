@@ -74,6 +74,7 @@ function showTitle(hasSave) {
   emit("title", { hasSave });
   const el = $("screen");
   if (el.childElementCount) return; // UI module drew it
+  // fallback (UI module missing)
   el.innerHTML = `<div class="card panel"><h2>Huai Jiu Kopitiam</h2>
     <div class="actions">${hasSave ? '<button class="btn alt" id="btn-continue">Continue</button>' : ""}
     <button class="btn" id="btn-new">New game</button></div></div>`;

@@ -1,1 +1,7 @@
-// ui module: registers on the bus (built in a later task).
+// UI module: registers HUD, tickets, brew panel, bubbles and screens on the bus.
+import "./hud.js";
+import "./tickets.js";
+import "./brew.js";
+import "./bubbles.js";
+import "./screens.js";
+window.__hjk.uiReady = true;

@@ -18,8 +18,8 @@ export function buildShop(scene) {
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 13.6), texMat(floorTex));
   floor.receiveShadow = true; at(floor, 0, -0.15, 1.8); scene.add(floor);
   scene.add(at(box(14.2, 0.2, 0.6, "#9c9284", { out: 0 }), 0, -0.2, 8.8));
-  const road = new THREE.Mesh(new THREE.BoxGeometry(40, 0.1, 30), M("#b7a98f"));
-  road.receiveShadow = true; at(road, 0, -0.35, 22); scene.add(road);
+  const road = new THREE.Mesh(new THREE.BoxGeometry(30, 0.1, 16), M("#b7a98f"));
+  road.receiveShadow = true; at(road, 0, -0.35, 16); scene.add(road);
 
   // walls: mint upper, green-and-white tiles lower
   const tileTex = canvasTex(256, 128, (g, w, h) => {

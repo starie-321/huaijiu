@@ -18,7 +18,7 @@ def test_snapshot_shape():
         s = g.step(0.5)
     for key in ("phase", "day", "minute", "clock_text", "mood", "money", "reputation", "loan",
                 "paused", "towkay_busy", "tables", "queue", "customers", "orders", "helpers",
-                "stock", "prices", "ledger", "fx", "sold_out"):
+                "stock", "prices", "ledger", "fx", "sold_out", "stock_cost", "price_defaults"):
         assert key in s, key
     json.dumps(s)
 
