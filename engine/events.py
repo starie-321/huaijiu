@@ -34,6 +34,9 @@ EVENTS = {
     "reporter": {"name": "Newspaper reporter", "color": "#8b5a34", "weight": 1.5, "min_rep": 3.5,
                  "blurb": "A reporter visits 10am to 11am. Perfect service means a big reputation boost!",
                  "mods": {}},
+    "celebration": {"name": "Kopitiam of the Year!", "color": "#e9a10f", "music": "event_cny",
+                    "blurb": "The whole neighbourhood comes to celebrate your award. Big crowds, generous tips!",
+                    "mods": {"arrival": 1.3}, "tip_mult": 1.5},
 }
 RANDOM_IDS = [k for k, v in EVENTS.items() if "weight" in v]
 

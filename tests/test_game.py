@@ -138,3 +138,26 @@ def test_unknown_forced_event_ignored():
     assert s["event"] is None or s["event"]["id"] != "zombies"
     s = json.loads(api.new_game(1, "rain"))
     assert s["event"]["id"] == "rain"
+
+
+def test_milestone_once_and_celebration():
+    from engine.game import Game
+    g = Game(seed=1)
+    g.econ.reputation = 5.0
+    g.act({"type": "start_day"})
+    g.econ.day["bonus_rep"] = 1.0
+    g.clock.minute = 1079.9
+    s = g.step(1.0)
+    assert s["milestone"] == "kopitiam_of_the_year"
+    assert any(f["type"] == "milestone" for f in s["fx"])
+    g.act({"type": "next_day"})
+    s = g.snapshot()
+    assert s["event"]["id"] == "celebration" and s["milestone"] is None
+    g.econ.reputation = 5.0
+    g.act({"type": "start_day"})
+    g.econ.day["bonus_rep"] = 1.0
+    g.clock.minute = 1079.9
+    s = g.step(1.0)
+    assert g.econ.reputation == 5.0 and s["milestone"] is None
+    g2 = Game.from_save(g.to_save())
+    assert g2.milestone_done

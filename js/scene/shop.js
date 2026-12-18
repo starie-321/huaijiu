@@ -48,6 +48,24 @@ export function buildShop(scene) {
   const wood = M("#7a4a2a");
   const sign = new THREE.Mesh(new THREE.BoxGeometry(6, 1.2, 0.12), [wood, wood, wood, wood, texMat(signTex), wood]);
   at(sign, -1.6, 3.55, -4.8); scene.add(sign);
+  // signboard upgrade: gold frame with light bulbs
+  const signFrame = new THREE.Group();
+  signFrame.add(at(box(6.3, 0.1, 0.16, "#e9b21f", { out: 0.02 }), 0, 0.66, 0), at(box(6.3, 0.1, 0.16, "#e9b21f", { out: 0.02 }), 0, -0.66, 0));
+  for (const sx of [-3.12, 3.12]) signFrame.add(at(box(0.1, 1.42, 0.16, "#e9b21f", { out: 0.02 }), sx, 0, 0));
+  const bulbs = [];
+  for (let k = 0; k < 14; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: "#fff3a8" })); at(b, -2.9 + k * 0.446, 0.66, 0.1); signFrame.add(b); bulbs.push(b); }
+  at(signFrame, -1.6, 3.55, -4.78); signFrame.visible = false; scene.add(signFrame);
+  anim.signFrame = signFrame; anim.bulbs = bulbs;
+  // floor tiles upgrade: classic black-and-white Peranakan-style checker
+  const floorTiles = canvasTex(512, 512, (g, w) => {
+    const n = 8, c = w / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      g.fillStyle = (i + j) % 2 ? "#f4ecd8" : "#2f6b5a"; g.fillRect(i * c, j * c, c, c);
+      g.fillStyle = (i + j) % 2 ? "#d7322b" : "#e9b21f"; g.beginPath(); g.arc(i * c + c / 2, j * c + c / 2, c * 0.14, 0, 7); g.fill();
+    }
+  });
+  floorTiles.wrapS = floorTiles.wrapT = THREE.RepeatWrapping; floorTiles.repeat.set(3, 3.4);
+  anim.floor = floor; anim.floorTex = floorTex; anim.tileTex = floorTiles;
 
   // wall clock (hand driven by the game clock) and calendar
   const clock = cyl(0.35, 0.35, 0.08, "#fff6df"); clock.rotation.x = Math.PI / 2; at(clock, 3.6, 3.4, -4.82); scene.add(clock);
@@ -80,32 +98,59 @@ export function buildShop(scene) {
   scene.add(at(box(4, 0.08, 0.4, "#7a4a2a"), -4.5, 2.3, -4.7));
   for (let i = 0; i < 8; i++) scene.add(at(cyl(0.14, 0.14, 0.32, ["#e9a10f", "#f4efe3", "#b5562f", "#8fd3bd"][i % 4], { out: 0.06 }), -6.1 + i * 0.45, 2.5, -4.7));
 
-  // hawker stalls (back right)
-  const stallInfo = [["CHICKEN RICE", "#d7322b"], ["CHAR KWAY TEOW", "#1f6b4f"], ["POPIAH", "#2f6fb0"]];
-  const SKIN = ["#f2c9a0", "#d9a77a", "#b57f55"];
+  // hawker stalls (back right; slot 4 on the right side once unlocked)
+  const STALL_LOOK = { chicken_rice: ["CHICKEN RICE", "#d7322b"], char_kway_teow: ["CHAR KWAY TEOW", "#1f6b4f"],
+    popiah: ["POPIAH", "#2f6fb0"], satay: ["SATAY", "#b5651d"] };
+  const SLOT_POS = [[-0.4, -4.2, 0], [2.2, -4.2, 0], [4.8, -4.2, 0], [-6.2, 4.6, Math.PI / 2]];
+  const SKIN = ["#f2c9a0", "#d9a77a", "#b57f55", "#f6d7b8"];
   anim.stalls = [];
-  stallInfo.forEach(([name, col], i) => {
-    const g = new THREE.Group(), x = -0.4 + i * 2.6;
-    g.add(at(box(2.3, 1, 0.9, "#f4efe3"), 0, 0.5, 0));
+  function makeStall(kind, i) {
+    const [name, col] = STALL_LOOK[kind] || ["TO LET", "#9a8f80"];
+    const open = !!STALL_LOOK[kind];
+    const g = new THREE.Group();
+    g.add(at(box(2.3, 1, 0.9, open ? "#f4efe3" : "#cfc8bb"), 0, 0.5, 0));
     g.add(at(box(2.4, 0.08, 1, "#c7c7c2"), 0, 1.04, 0));
     g.add(at(box(2.3, 0.35, 0.06, col, { out: 0 }), 0, 0.55, 0.46));
     for (const sx of [-1.1, 1.1]) g.add(at(box(0.08, 1.6, 0.08, "#7a4a2a", { out: 0 }), sx, 1.85, 0.4));
     const st = canvasTex(512, 110, (c, w) => { c.fillStyle = col; c.fillRect(0, 0, w, 110); c.fillStyle = "#fff6df"; c.font = 'bold 56px "Lilita One",sans-serif'; c.textAlign = "center"; c.fillText(name, w / 2, 74); });
     const cm = M(col);
     g.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.08), [cm, cm, cm, cm, texMat(st), cm]), 0, 2.7, 0.4));
-    g.add(at(cyl(0.3, 0.22, 0.25, i === 1 ? "#2a2a2a" : "#c7c7c2"), -0.5, 1.2, 0));
-    if (i === 0) {
-      for (let k = 0; k < 3; k++) { const ch = sph(0.13, "#f3d39a", { out: 0.06 }); ch.scale.set(1.4, 0.8, 1); g.add(at(ch, 0.3 + k * 0.18, 1.55, -0.3)); }
-      g.add(at(box(0.7, 0.04, 0.04, "#7a4a2a", { out: 0 }), 0.5, 1.7, -0.3));
+    const steams = [];
+    let hawker = null;
+    if (!open) {
+      for (let k = 0; k < 5; k++) g.add(at(box(2.2, 0.16, 0.04, "#a9a296", { out: 0 }), 0, 1.25 + k * 0.2, 0.42)); // shutters
+    } else {
+      g.add(at(cyl(0.3, 0.22, 0.25, kind === "char_kway_teow" ? "#2a2a2a" : "#c7c7c2"), -0.5, 1.2, 0));
+      if (kind === "chicken_rice") {
+        for (let k = 0; k < 3; k++) { const ch = sph(0.13, "#f3d39a", { out: 0.06 }); ch.scale.set(1.4, 0.8, 1); g.add(at(ch, 0.3 + k * 0.18, 1.55, -0.3)); }
+        g.add(at(box(0.7, 0.04, 0.04, "#7a4a2a", { out: 0 }), 0.5, 1.7, -0.3));
+      }
+      if (kind === "satay") {
+        g.add(at(box(1.0, 0.12, 0.35, "#3a2a20"), 0.4, 1.12, 0.1));
+        for (let k = 0; k < 6; k++) { const sk = box(0.04, 0.03, 0.4, "#8b4a1a", { out: 0 }); at(sk, 0.0 + k * 0.15, 1.22, 0.1); g.add(sk); }
+      }
+      hawker = person({ shirt: kind === "char_kway_teow" ? "#fff" : "#f4e7c5", pants: "#3a3a3a", skin: SKIN[i], shorts: kind === "char_kway_teow" });
+      at(hawker, 0.2, 0, -0.75); g.add(hawker);
+      for (let k = 0; k < 4; k++) {
+        const sm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
+        sm.userData = { x: -0.5, y0: 1.4, ph: k / 4 }; g.add(sm); steams.push(sm);
+      }
     }
-    const hawker = person({ shirt: i === 1 ? "#fff" : "#f4e7c5", pants: "#3a3a3a", skin: SKIN[i], shorts: i === 1 });
-    at(hawker, 0.2, 0, -0.75); g.add(hawker);
-    for (let k = 0; k < 4; k++) {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
-      s.userData = { x: -0.5, y0: 1.4, ph: k / 4 }; g.add(s); anim.steams.push(s);
-    }
-    at(g, x, 0, -4.2); scene.add(g); anim.stalls.push({ group: g, hawker });
-  });
+    const [x, z, ry] = SLOT_POS[i];
+    g.rotation.y = ry; at(g, x, 0, z);
+    return { group: g, hawker, steams, kind };
+  }
+  anim.setStalls = (slots, unlocked) => {
+    slots.forEach((kind, i) => {
+      const want = i < unlocked ? kind || "empty" : null;
+      const cur = anim.stalls[i];
+      if ((cur?.kind ?? null) === want) return;
+      if (cur) { scene.remove(cur.group); anim.steams = anim.steams.filter((sm) => !cur.steams.includes(sm)); }
+      anim.stalls[i] = want ? makeStall(want, i) : null;
+      if (want) { scene.add(anim.stalls[i].group); anim.steams.push(...anim.stalls[i].steams); }
+    });
+  };
+  anim.setStalls(["chicken_rice", "char_kway_teow", "popiah", null], 3);
 
   // ceiling fans
   for (const [x, z] of [[-3.2, 0.2], [0.4, 2], [3.8, 0.2], [-3.2, 3.6], [3.8, 3.6]]) {
@@ -141,12 +186,22 @@ export function buildShop(scene) {
   radio.add(at(box(0.18, 0.12, 0.02, "#f3d39a", { out: 0 }), 0.13, 0, 0.12));
   at(radio, -2.9, 2.52, -4.7); radio.visible = false; scene.add(radio); anim.radio = radio;
 
+  anim.setUpgrades = (owned) => {
+    const has = new Set(owned || []);
+    anim.kettles[1].visible = has.has("second_kettle");
+    anim.cage.visible = has.has("bird_cages");
+    anim.radio.visible = has.has("radio");
+    anim.signFrame.visible = has.has("signboard");
+    const tex = has.has("tiles") ? anim.tileTex : anim.floorTex;
+    if (anim.floor.material.map !== tex) { anim.floor.material.map = tex; anim.floor.material.needsUpdate = true; }
+  };
   anim.update = (t, dt, minute) => {
     anim.fans.forEach((f, i) => (f.rotation.y += dt * (5 + i * 0.3) * anim.fanSpeed));
     anim.steams.forEach((s) => { const u = (t * 0.4 + s.userData.ph) % 1; s.position.set(s.userData.x + Math.sin(u * 6) * 0.08, s.userData.y0 + u * 1.2, 0); s.scale.setScalar(0.5 + u * 1.2); s.material.opacity = 0.6 * (1 - u); });
+    if (anim.signFrame.visible) anim.bulbs.forEach((b, k) => b.material.color.set((Math.floor(t * 3) + k) % 2 ? "#fff3a8" : "#e9a10f"));
     anim.tail.rotation.z = 0.9 + Math.sin(t * 3) * 0.3;
     anim.bird.position.y = -0.15 + Math.abs(Math.sin(t * 4)) * 0.05;
-    anim.stalls.forEach((s, i) => (s.hawker.userData.body.rotation.z = Math.sin(t * 3 + i) * 0.06));
+    anim.stalls.forEach((s, i) => { if (s?.hawker) s.hawker.userData.body.rotation.z = Math.sin(t * 3 + i) * 0.06; });
     if (minute != null) anim.clockHand.rotation.y = -((minute / 60) % 12) / 12 * Math.PI * 2;
   };
   return anim;

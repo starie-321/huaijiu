@@ -20,7 +20,7 @@ export function createEvents(scene, world, sceneApi) {
   const cny = new THREE.Group();
   for (let i = 0; i < 6; i++) { const l = lantern("#d7322b"); at(l, -5.6 + i * 2.2, 3.7, 8.2); l.userData.ph = i; cny.add(l); }
   const coupletTex = canvasTex(80, 400, (g, w) => { g.fillStyle = "#d7322b"; g.fillRect(0, 0, w, 400); g.fillStyle = "#f3c74a"; g.font = 'bold 56px "WenQuanYi Zen Hei","Noto Sans SC",sans-serif'; g.textAlign = "center"; ["恭", "喜", "發", "財", "!"].forEach((c, i) => g.fillText(c, w / 2, 64 + i * 76)); });
-  for (const z of [1.2, 4.6]) { const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 2), new THREE.MeshBasicMaterial({ map: coupletTex })); cp.rotation.y = Math.PI / 2; at(cp, -6.93, 2.3, z); cny.add(cp); }
+  for (const z of [0.4, 7.4]) { const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 2), new THREE.MeshBasicMaterial({ map: coupletTex })); cp.rotation.y = Math.PI / 2; at(cp, -6.93, 2.3, z); cny.add(cp); }
   const orangeBowl = new THREE.Group(); for (let i = 0; i < 5; i++) orangeBowl.add(at(sph(0.09, "#f08a1a", { out: 0.08 }), Math.cos(i) * 0.12, 1.25 + (i > 3 ? 0.1 : 0), Math.sin(i) * 0.12));
   at(orangeBowl, -3.3, 0, -3.6); cny.add(orangeBowl);
   cny.visible = false; root.add(cny);
@@ -31,6 +31,26 @@ export function createEvents(scene, world, sceneApi) {
   for (let i = 0; i < 3; i++) { const c = cyl(0.12, 0.12, 0.06, "#c98a3a", { out: 0.06 }); at(c, -0.25 + i * 0.25, 1.25, 0.2); cakeBox.add(c); }
   at(cakeBox, -3.6, 0, -3.6); mid.add(cakeBox);
   mid.visible = false; root.add(mid);
+
+  // ---- celebration (Kopitiam of the Year): bunting, banner, confetti
+  const party = new THREE.Group();
+  const flagCols = ["#d7322b", "#e9a10f", "#2f8a66", "#2f6fb0", "#e88aa8"];
+  for (let i = 0; i < 26; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.35, 3), new THREE.MeshBasicMaterial({ color: flagCols[i % 5] }));
+    f.rotation.x = Math.PI; at(f, -6.5 + i * 0.52, 3.55 - Math.sin((i / 25) * Math.PI) * 0.35, 8.3); party.add(f);
+  }
+  const bannerTex = canvasTex(1024, 160, (g, w) => { g.fillStyle = "#d7322b"; g.fillRect(0, 0, w, 160); g.fillStyle = "#f3c74a"; g.font = 'bold 84px "Lilita One",sans-serif'; g.textAlign = "center"; g.fillText("KOPITIAM OF THE YEAR!", w / 2, 110); });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.95), new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide }));
+  banner.rotation.y = Math.PI / 2; at(banner, -6.92, 3.3, 2.6); party.add(banner);
+  const confetti = [];
+  const cg = new THREE.PlaneGeometry(0.1, 0.06);
+  for (let i = 0; i < 160; i++) {
+    const c = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: flagCols[i % 5], side: THREE.DoubleSide }));
+    c.position.set(-6.5 + Math.random() * 13, Math.random() * 4, -4 + Math.random() * 12);
+    c.userData = { v: 0.4 + Math.random() * 0.5, sp: Math.random() * 6 };
+    party.add(c); confetti.push(c);
+  }
+  party.visible = false; root.add(party);
 
   // ---- rain: falls outside the shopfront only, plus an awning and wet road
   const rain = new THREE.Group();
@@ -80,6 +100,7 @@ export function createEvents(scene, world, sceneApi) {
     cny.visible = id === "cny";
     mid.visible = id === "midautumn";
     rain.visible = id === "rain";
+    party.visible = id === "celebration";
     for (const f of s.fx || []) {
       if (f.type === "lion_dance") { lionT = 0; lion.visible = true; at(lion, lionPath[0].x, 0, lionPath[0].z); }
       if (f.type === "reporter_flash") flashT = 0.15;
@@ -107,6 +128,10 @@ export function createEvents(scene, world, sceneApi) {
   function frame(dt, t) {
     if (cny.visible) cny.children.forEach((l) => { if (l.userData.ph !== undefined) l.rotation.z = Math.sin(t * 1.5 + l.userData.ph) * 0.12; });
     if (mid.visible) mid.children.forEach((l) => { if (l.userData.ph !== undefined) l.rotation.z = Math.sin(t * 1.2 + l.userData.ph) * 0.1; });
+    if (party.visible) for (const c of confetti) {
+      c.position.y -= c.userData.v * dt; c.rotation.x += c.userData.sp * dt; c.rotation.y += dt * 2;
+      if (c.position.y < 0.02) c.position.y = 4;
+    }
     if (rain.visible) for (const d of drops) { d.position.y -= d.userData.v * dt; if (d.position.y < -0.2) d.position.y = 2 + Math.random() * 0.5; }
     if (lionT >= 0) {
       lionT += dt * Math.min(window.__hjk?.speed || 1, 4);

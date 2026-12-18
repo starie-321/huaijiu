@@ -56,6 +56,7 @@ function render() {
 
 let renderKey = "";
 on("snapshot", (s) => {
+  POUR.secs = 1.6 / (s.pour_speed || 1);
   snap = s;
   panel.hidden = s.phase !== "open";
   if (panel.hidden || pour) return;

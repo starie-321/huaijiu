@@ -40,6 +40,8 @@ on("snapshot", (snap) => {
   const ev = snap.event || {};
   lighting.setTime(snap.minute, ev.weather || null, !!ev.dim);
   shop.fanSpeed = ev.fans_off ? 0 : reduced ? 0.4 : 1;
+  if (snap.upgrades) shop.setUpgrades(snap.upgrades);
+  if (snap.stalls) shop.setStalls(snap.stalls.slots, snap.stalls.unlocked);
   for (const fn of extras) fn.update?.(snap);
 });
 on("frame", (dt) => {

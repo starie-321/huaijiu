@@ -8,13 +8,17 @@ from .customers import Shop
 from .economy import Economy, STOCK_COST
 from .menu import DEFAULT_PRICES
 from .menu import FOODS, Drink, drink_from_dict, ingredients, item_text
-from .staff import Staff, TOWKAY_CLEAR_SECONDS
+from .staff import Staff, TOWKAY_CLEAR_SECONDS, HELPER_WAGE, MAX_HELPERS
 from .regulars import RegularBook, BY_ID as REGULAR_BY_ID
 from .clock import LAST_ARRIVAL
 from .menu import parse_lingo
-from .events import schedule, describe, month_of, MONTH_NAMES
+from .events import EVENTS, schedule, describe, month_of, MONTH_NAMES
 from .event_effects import EventRunner
+from .upgrades import UPGRADES, REP_BONUS, FRIDGE_ICE, POUR_SPEED, shop_mods, table_count
+from .stalls import STALLS, START_STALLS, SLOTS, draw as stall_draw, rent as stall_rent
 
+MILESTONE_REP = 5.0
+BREAD_SPOIL = 0.25
 SAVE_VERSION = 1
 SAVE_KEYS = ("version", "seed", "day", "money", "stock", "prices", "reputation", "loan", "helpers")
 
@@ -31,7 +35,10 @@ class Game:
         self.phase = "briefing"
         self.econ = Economy()
         self.staff = Staff(helpers=1)
-        self.n_tables = 6
+        self.upgrades: list[str] = []
+        self.stalls: list = list(START_STALLS) + [None] * (SLOTS - len(START_STALLS))
+        self.milestone_done = False
+        self.milestone = None
         self.regulars = RegularBook()
         self.paused = False
         self.ledger = None
@@ -42,7 +49,7 @@ class Game:
     def _new_day_state(self):
         self.rng = day_rng(self.seed, self.day)
         self.clock = Clock()
-        self.shop = Shop(self.rng, n_tables=self.n_tables)
+        self.shop = Shop(self.rng, n_tables=table_count(self.upgrades))
         self.towkay_busy = 0.0
         self.towkay_table = None
         self.reg_schedule = self.regulars.due_today(self.day, self.rng)
@@ -51,8 +58,19 @@ class Game:
         self.events = EventRunner(self, eid)
         self.ev_state = self.events.s
         self.events.setup()
+        self._refresh_mods()
         for h in self.staff.helpers:
             h.update(state="idle", table=None, timer=0.0)
+
+    def _refresh_mods(self):
+        """Shop mods = today's event mods + owned upgrades + hawker stall draw (rebuilt, never compounded)."""
+        ev = EVENTS.get(self.events.id) if self.events.id else None
+        mods = dict(ev.get("mods", {})) if ev else {}
+        mods.update(shop_mods(self.upgrades))
+        mult = mods.get("arrival", 1.0) * stall_draw(self.stalls)
+        if abs(mult - 1.0) > 1e-12:
+            mods["arrival"] = mult
+        self.shop.mods = mods
 
     # ------------------------------------------------------------- step
     def step(self, dt_real: float) -> dict:
@@ -101,9 +119,24 @@ class Game:
     def _close(self):
         self._absorb(self.shop.close())
         self.towkay_busy, self.towkay_table = 0.0, None
-        self.ledger = self.econ.close_day(self.staff.wages())
+        self.ledger = self.econ.close_day(self.staff.wages(), stall_rent(self.stalls))
+        self.ledger["spoiled"] = self._spoil()
         self.phase = "ledger"
         self._fx.append({"type": "day_closed", "day": self.day})
+        if not self.milestone_done and self.econ.reputation >= MILESTONE_REP:
+            self.milestone_done = True
+            self.milestone = "kopitiam_of_the_year"
+            self.force_event = "celebration"
+            self._fx.append({"type": "milestone", "id": self.milestone})
+
+    def _spoil(self) -> dict:
+        """Overnight: ice melts (unless there is a fridge) and a quarter of the bread goes stale."""
+        st = self.econ.stock
+        out = {"bread": int(st.get("bread", 0) * BREAD_SPOIL), "ice": 0}
+        st["bread"] -= out["bread"]
+        if "fridge" not in self.upgrades:
+            out["ice"], st["ice"] = st.get("ice", 0), 0
+        return out
 
     # -------------------------------------------------------------- act
     def act(self, action: dict) -> dict:
@@ -113,7 +146,9 @@ class Game:
     PHASES = {"start_day": ("briefing",), "serve": ("open",), "clear_table": ("open",),
               "pause": ("open",), "buy_stock": ("briefing", "ledger"),
               "set_price": ("briefing", "ledger"), "borrow": ("briefing", "ledger", "open"),
-              "next_day": ("ledger",)}
+              "next_day": ("ledger",), "buy_upgrade": ("briefing", "ledger"),
+              "hire": ("briefing", "ledger"), "fire": ("briefing", "ledger"),
+              "rent_stall": ("briefing", "ledger")}
 
     def _act(self, a: dict):
         t = a.get("type")
@@ -124,6 +159,7 @@ class Game:
         return getattr(self, "_do_" + t)(a)
 
     def _do_start_day(self, a):
+        self._refresh_mods()
         self.phase = "open"
         self.paused = False
 
@@ -195,9 +231,51 @@ class Game:
     def _do_borrow(self, a):
         return self.econ.borrow(a.get("cents"))
 
+    def _do_buy_upgrade(self, a):
+        uid = a.get("id")
+        u = UPGRADES.get(uid) if isinstance(uid, str) else None
+        if u is None:
+            return "unknown"
+        if uid in self.upgrades:
+            return "owned"
+        if u.get("needs") and u["needs"] not in self.upgrades:
+            return "needs_" + u["needs"]
+        if self.econ.money < u["cost"]:
+            return "not_enough_money"
+        self.econ.money -= u["cost"]
+        self.upgrades.append(uid)
+        if uid in REP_BONUS:
+            self.econ.reputation = round(min(5.0, self.econ.reputation + REP_BONUS[uid]), 4)
+        if uid == "fridge":
+            self.econ.stock["ice"] = self.econ.stock.get("ice", 0) + FRIDGE_ICE
+        if uid.startswith("extra_table"):
+            self.shop.add_table()
+        self._fx.append({"type": "upgrade_bought", "id": uid})
+        return None
+
+    def _do_hire(self, a):
+        return self.staff.hire()
+
+    def _do_fire(self, a):
+        return self.staff.fire()
+
+    def _do_rent_stall(self, a):
+        slot, stall = a.get("slot"), a.get("stall")
+        if not isinstance(slot, int) or not (0 <= slot < SLOTS):
+            return "bad_slot"
+        if slot == SLOTS - 1 and "stall_slot_4" not in self.upgrades:
+            return "locked"
+        if stall is not None and stall not in STALLS:
+            return "unknown_stall"
+        if stall is not None and stall in self.stalls and self.stalls[slot] != stall:
+            return "in_use"
+        self.stalls[slot] = stall
+        return None
+
     def _do_next_day(self, a):
         self.day += 1
         self.ledger = None
+        self.milestone = None
         self.phase = "briefing"
         self._new_day_state()
 
@@ -239,6 +317,11 @@ class Game:
             "sold_out": self.sold_out(), "stock_cost": dict(STOCK_COST),
             "price_defaults": dict(DEFAULT_PRICES), "helper_count": self.staff.count,
             "ledger": self.ledger, "fx": fx,
+            "upgrades": list(self.upgrades), "pour_speed": POUR_SPEED if "second_kettle" in self.upgrades else 1.0,
+            "stalls": {"slots": list(self.stalls), "unlocked": SLOTS if "stall_slot_4" in self.upgrades else SLOTS - 1},
+            "milestone": self.milestone,
+            "catalog": None if self.phase == "open" else {
+                "upgrades": UPGRADES, "stalls": STALLS, "wage": HELPER_WAGE, "max_helpers": MAX_HELPERS},
         }
 
     def calendar(self) -> list:
@@ -258,7 +341,8 @@ class Game:
                 "money": self.econ.money, "stock": dict(self.econ.stock),
                 "prices": dict(self.econ.prices), "reputation": self.econ.reputation,
                 "loan": self.econ.loan, "helpers": self.staff.count,
-                "regulars": self.regulars.to_dict()}
+                "regulars": self.regulars.to_dict(), "upgrades": list(self.upgrades),
+                "stalls": list(self.stalls), "milestone": self.milestone_done}
 
     @classmethod
     def from_save(cls, d) -> "Game":
@@ -276,5 +360,10 @@ class Game:
         g.econ.loan = int(d["loan"])
         g.staff = Staff(helpers=int(d["helpers"]))
         g.regulars = RegularBook(d.get("regulars") or {})
+        g.upgrades = [u for u in (d.get("upgrades") or []) if u in UPGRADES]
+        st = d.get("stalls")
+        if isinstance(st, list) and len(st) == SLOTS and all(x is None or x in STALLS for x in st):
+            g.stalls = list(st)
+        g.milestone_done = bool(d.get("milestone", False))
         g._new_day_state()
         return g

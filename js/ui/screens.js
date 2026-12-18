@@ -9,8 +9,11 @@ const STOCK_NAMES = { coffee: "Coffee powder", tea: "Tea leaves", condensed: "Co
   sugar: "Sugar", milo: "Milo", bread: "Bread", kaya: "Kaya", eggs: "Eggs", ice: "Ice" };
 const PRICE_NAMES = { kopi: "Kopi", teh: "Teh", milo: "Milo", yuanyang: "Yuan Yang", iced_extra: "Peng (extra)", kaya_toast: "Kaya toast set", soft_eggs: "Soft eggs", mooncake: "Mooncake" };
 const LOW = { coffee: 25, tea: 20, condensed: 20, evaporated: 15, sugar: 50, milo: 8, bread: 14, kaya: 7, eggs: 14, ice: 25 };
-const ERR = { not_enough_money: "Not enough money!", loan_limit: "The Ah Long won't lend you more.", out_of_range: "Price out of range." };
-let lastPhase = null, mode = null;
+const ERR = { not_enough_money: "Not enough money!", loan_limit: "The Ah Long won't lend you more.", out_of_range: "Price out of range.",
+  owned: "You already have that.", needs_extra_table_1: "Buy the first extra table first.", max_helpers: "Three helpers is the most the shop can fit.",
+  no_helpers: "No helpers left to let go.", in_use: "That stall is already in another slot.", locked: "Buy the fourth stall slot first." };
+const TABS = ["Stock", "Prices", "Upgrades", "Staff", "Stalls"];
+let lastPhase = null, mode = null, tab = "Stock";
 
 export function showTitle(hasSave) {
   mode = "title";
@@ -34,10 +37,36 @@ function priceRows(s) {
   return Object.entries(s.prices).map(([k, c]) => `<div class="line"><span>${PRICE_NAMES[k] || k}</span><span class="q">
     <button data-price="${k}" data-d="-5" aria-label="Lower ${k} price">−</button><b>${money(c)}</b><button data-price="${k}" data-d="5" aria-label="Raise ${k} price">+</button></span></div>`).join("");
 }
-function extraTabs(s) {
-  const parts = [];
-  emit("ledger-extra", { s, parts });
-  return parts.join("");
+const actBtn = (obj, label, opts = "") => `<button data-act='${esc(JSON.stringify(obj))}' data-k="${obj.type}${obj.id ? "-" + obj.id : ""}" ${opts}>${label}</button>`;
+function upgradeRows(s) {
+  const own = new Set(s.upgrades || []);
+  return Object.entries(s.catalog.upgrades).map(([id, u]) => {
+    const has = own.has(id), blocked = u.needs && !own.has(u.needs);
+    return `<div class="line upg ${has ? "owned" : ""}"><span>${esc(u.name)}<small>${esc(u.desc)}</small></span><span class="q">${has ? "<b>Owned ✓</b>"
+      : actBtn({ type: "buy_upgrade", id }, money(u.cost), `${blocked || s.money < u.cost ? "disabled" : ""} aria-label="Buy ${esc(u.name)} for ${money(u.cost)}"`)}</span></div>`;
+  }).join("");
+}
+function staffRows(s) {
+  const c = s.catalog;
+  return `<div class="line"><span>Helpers (clear tables)<small>${money(c.wage)} wage each per day</small></span><span class="q">
+    ${actBtn({ type: "fire" }, "−", `${s.helper_count ? "" : "disabled"} aria-label="Let a helper go"`)}<b>${s.helper_count}</b>
+    ${actBtn({ type: "hire" }, "+", `${s.helper_count >= c.max_helpers ? "disabled" : ""} aria-label="Hire a helper"`)}</span></div>
+    <p class="hint">Helpers walk over and clear dirty tables. Without them, click dirty tables yourself.</p>`;
+}
+function stallRows(s) {
+  const st = s.catalog.stalls, slots = s.stalls.slots;
+  return slots.map((cur, i) => {
+    if (i >= s.stalls.unlocked) return `<div class="line"><span>Slot ${i + 1}</span><span class="q"><small>Buy “Fourth stall slot” in Upgrades</small></span></div>`;
+    const opts = [`<option value="">— empty —</option>`].concat(Object.entries(st).map(([k, v]) =>
+      `<option value="${k}" ${k === cur ? "selected" : ""} ${k !== cur && slots.includes(k) ? "disabled" : ""}>${esc(v.name)} · rent ${money(v.rent)}/day</option>`));
+    return `<div class="line"><span>Slot ${i + 1}</span><span class="q"><select data-slot="${i}" aria-label="Stall in slot ${i + 1}">${opts.join("")}</select></span></div>`;
+  }).join("") + `<p class="hint">Stalls pay rent every night. Popular stalls bring more customers.</p>`;
+}
+function shopTabs(s) {
+  const body = { Stock: () => stockRows(s, true), Prices: () => priceRows(s), Upgrades: () => upgradeRows(s),
+    Staff: () => staffRows(s), Stalls: () => stallRows(s) }[tab]();
+  return `<div class="tabs" role="tablist">${TABS.map((t) => `<button role="tab" data-tab="${t}" aria-selected="${t === tab}" class="${t === tab ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="tabbody" role="tabpanel">${body}</div>`;
 }
 
 function briefing(s) {
@@ -46,8 +75,7 @@ function briefing(s) {
     <div class="row"><span>${ev ? esc(ev.name) + " — " + esc(ev.blurb || "") : "Fine weather. A normal day at the kopitiam."}</span></div>
     <div class="row"><span>Cash box ${money(s.money)}</span>${stars(s.reputation)}</div>
     <div id="calendar-slot"></div>
-    <div class="cols"><div><h3>Stock</h3>${stockRows(s, true)}</div>
-      <div><h3>Staff</h3><div class="line"><span>Helpers</span><b>${s.helper_count}</b></div>${extraTabs(s)}</div></div>
+    ${shopTabs(s)}
     <div class="actions"><button class="btn" id="btn-start">Open shop (6:00 AM)</button>${s.money < 500 ? '<button class="btn ghost" data-borrow="1000">Borrow $10 from Ah Long</button>' : ""}</div></div>`;
   emit("calendar", s);
 }
@@ -55,7 +83,9 @@ function briefing(s) {
 function ledger(s) {
   const L = s.ledger;
   const row = (a, b, cls = "") => `<div class="row ${cls}"><span>${a}</span><span>${b}</span></div>`;
-  screen.innerHTML = `<div class="card panel ledger"><h2>Day ${s.day} ledger</h2>
+  const sp = L.spoiled || {};
+  const award = s.milestone === "kopitiam_of_the_year" ? `<div class="award">🏆 Kopitiam of the Year! The whole neighbourhood is talking about your shop. Tomorrow is a celebration day!</div>` : "";
+  screen.innerHTML = `<div class="card panel ledger"><h2>Day ${s.day} ledger</h2>${award}
     <div class="cols"><div><h3>Takings</h3>
       ${row(`Sales (${L.items} items)`, money(L.sales))}${row("Tips", money(L.tips))}
       ${L.income ? row("Stall rent", money(L.income)) : ""}
@@ -64,10 +94,10 @@ function ledger(s) {
       ${row("Profit", money(L.profit), L.profit >= 0 ? "pos" : "negv")}
       ${row("Happy customers", L.served)}${row("Angry customers", L.angry, L.angry ? "negv" : "")}
       ${row("Wasted ingredients", money(L.wastage))}
+      ${sp.ice || sp.bread ? row("Overnight", `${sp.ice ? sp.ice + " ice melted" : ""}${sp.ice && sp.bread ? " · " : ""}${sp.bread ? sp.bread + " bread went stale" : ""}`, "negv") : ""}
       ${row("Reputation", `${L.rep_change >= 0 ? "+" : ""}${L.rep_change.toFixed(2)} → ${stars(L.reputation)}`, L.rep_change >= 0 ? "pos" : "negv")}
       ${row("Cash box", money(s.money))}${s.loan ? row("Loan owed", money(s.loan), "negv") : ""}
-      <h3 style="margin-top:10px">Prices</h3>${priceRows(s)}
-    </div><div><h3>Buy stock for tomorrow</h3>${stockRows(s, true)}${extraTabs(s)}</div></div>
+    </div><div><h3>Get ready for tomorrow</h3>${shopTabs(s)}</div></div>
     <div id="calendar-slot"></div>
     <div class="actions"><button class="btn" id="btn-next">Open shop tomorrow</button>
       <button class="btn ghost" data-borrow="1000">Borrow $10 from Ah Long</button></div></div>`;
@@ -79,7 +109,8 @@ function paused() {
 }
 
 let drawKey = "";
-on("snapshot", (s) => {
+on("snapshot", render);
+function render(s) {
   window.__hjk.uiReady = true;
   if (mode === "title" && !s.phase) return;
   const entering = s.phase !== lastPhase;
@@ -89,22 +120,24 @@ on("snapshot", (s) => {
     else if (!s.paused && mode !== "open") { mode = "open"; screen.innerHTML = ""; }
     return;
   }
-  const key = JSON.stringify([s.phase, s.day, s.money, s.stock, s.prices, s.loan, s.helper_count, s.upgrades, s.stalls]);
+  const key = JSON.stringify([s.phase, s.day, s.money, s.stock, s.prices, s.loan, s.helper_count, s.upgrades, s.stalls, s.reputation, tab]);
   if (!entering && key === drawKey) return;
   drawKey = key;
   const focus = document.activeElement?.dataset;
-  const fkey = focus && (focus.buy ? `[data-buy="${focus.buy}"][data-n="${focus.n}"]` : focus.price ? `[data-price="${focus.price}"][data-d="${focus.d}"]` : null);
+  const fkey = focus && (focus.buy ? `[data-buy="${focus.buy}"][data-n="${focus.n}"]` : focus.price ? `[data-price="${focus.price}"][data-d="${focus.d}"]`
+    : focus.tab ? `[data-tab="${focus.tab}"]` : focus.slot ? `[data-slot="${focus.slot}"]` : focus.k ? `[data-k="${focus.k}"]` : null);
   mode = s.phase;
   if (s.phase === "briefing") { briefing(s); if (entering) emit("save"); }
   if (s.phase === "ledger") ledger(s);
   if (fkey) screen.querySelector(fkey)?.focus();
-});
+}
 
 screen.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const s = window.__hjk.last;
   let r = null;
+  if (b.dataset.tab) { tab = b.dataset.tab; emit("redraw"); return; }
   if (b.dataset.buy) r = act({ type: "buy_stock", item: b.dataset.buy, qty: Number(b.dataset.n) });
   else if (b.dataset.price) r = act({ type: "set_price", key: b.dataset.price, cents: s.prices[b.dataset.price] + Number(b.dataset.d) });
   else if (b.dataset.borrow) { r = act({ type: "borrow", cents: Number(b.dataset.borrow) }); if (r.ok) toast("Ah Long lent you $10. Pay back with 10% interest!"); }
@@ -112,6 +145,14 @@ screen.addEventListener("click", (e) => {
   else if (b.dataset.act) r = act(JSON.parse(b.dataset.act));
   if (r) { emit("sfx", r.ok ? "coin" : "wrong"); if (!r.ok) toast(ERR[r.error] || r.error); }
 });
+
+screen.addEventListener("change", (e) => {
+  const sel = e.target.closest("select[data-slot]");
+  if (!sel) return;
+  const r = act({ type: "rent_stall", slot: Number(sel.dataset.slot), stall: sel.value || null });
+  if (!r.ok) toast(ERR[r.error] || r.error);
+});
+on("redraw", () => { const s = window.__hjk.last; if (s) { drawKey = ""; render(s); } });
 
 addEventListener("keydown", (e) => {
   const s = window.__hjk.last;

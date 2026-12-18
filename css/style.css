@@ -116,3 +116,16 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 .cal-ev { color: #fff; border-radius: 6px; padding: 2px 4px; font-size: 11px; line-height: 1.2; }
 .cal-q { font-size: 20px; color: #a08060; font-weight: bold; }
 .cal-none { color: #8a7a60; font-size: 11px; }
+
+/* ledger tabs */
+.tabs{display:flex;gap:4px;margin:8px 0 6px;flex-wrap:wrap}
+.tabs button{font:800 14px Nunito;border:2px solid var(--kopi);border-radius:8px 8px 0 0;background:var(--paper);padding:5px 10px;cursor:pointer;min-height:34px}
+.tabs button.on{background:var(--kopi);color:#fff8e6}
+.tabbody{min-height:200px}
+.line small{display:block;font-weight:600;font-size:11px;color:#7a6650}
+.line.upg button{min-width:70px}
+.line.owned{background:#eef7ea;border-color:var(--green)}
+.line button:disabled{opacity:.45;cursor:not-allowed}
+.line select{font:700 13px Nunito;border:2px solid var(--kopi);border-radius:6px;background:var(--paper);padding:3px;max-width:250px}
+.hint{font-size:12px;color:#7a6650;margin:6px 2px}
+.award{background:linear-gradient(90deg,#f3c74a,#e9a10f);color:#3a2410;font-weight:900;border-radius:10px;padding:10px 12px;margin:8px 0;border:3px solid #8b5a34}

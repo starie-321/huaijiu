@@ -118,8 +118,9 @@ class Shop:
             cid = self._id()
             name = names[i] if names and i < len(names) else self.rng.choice(NAMES[kind])
             pm = spec["patience_min"] * self.mods.get("patience", 1.0)
-            c = Customer(cid, kind, name, pid, patience_min=pm,
-                         stay=self.rng.uniform(*spec["stay"]) * self.mods.get("stay", 1.0))
+            stay = self.rng.uniform(*spec["stay"]) * self.mods.get("stay", 1.0)
+            stay *= self.mods.get("kind_stay", {}).get(kind, 1.0)
+            c = Customer(cid, kind, name, pid, patience_min=pm, stay=stay)
             self.customers[cid] = c
             members.append(cid)
             self._fx.append({"type": "customer_arrived", "id": cid})
@@ -268,7 +269,9 @@ class Shop:
         if o.item != item:
             c.patience = max(0.0, c.patience - WRONG_PENALTY)
             return ("wrong", c)
-        c.scores.append(max(0.0, min(1.0, quality)) * (0.5 + 0.5 * c.patience))
+        score = max(0.0, min(1.0, quality)) * (0.5 + 0.5 * c.patience)
+        score += self.mods.get("sat_bonus", 0.0) + self.mods.get("kind_sat", {}).get(c.kind, 0.0)
+        c.scores.append(min(1.0, score))
         del self.orders[order_id]
         if not any(x.customer_id == c.id for x in self.orders.values()):
             c.state, c.timer = "served", c.stay
