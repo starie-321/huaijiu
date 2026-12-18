@@ -14,7 +14,7 @@ def _midday(seed=4, event=None, minutes=420.0):
     g = Game(seed=seed, force_event=event)
     g.act({"type": "start_day"})
     served = 0
-    while g.clock.minute < minutes:
+    while g.clock.minute < minutes or (minutes > 540 and not g.shop.customers):
         s = g.step(0.5)
         for o in s["orders"][:1]:
             if g.act({"type": "serve", "order_id": o["id"], **bot_item(o), "quality": 0.9})["ok"]:

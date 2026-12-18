@@ -59,7 +59,7 @@ def test_close_day_repays_and_rep():
     e.record_customer(1.0)
     e.record_customer(1.0)
     s = e.close_day(wages=0)
-    assert s["rep_change"] == pytest.approx(0.2 - 0.1)
+    assert s["rep_change"] == pytest.approx(0.3 - 0.1)  # satisfaction gain is capped at +0.3
     assert s["loan_repaid"] == min(1100, s["profit"] // 4)
     assert e.loan == 1100 - s["loan_repaid"]
     assert e.day["sales"] == 0  # reset
@@ -92,4 +92,5 @@ def test_angry_share_penalty():
     for _ in range(3):
         e.record_angry()
     s = e.close_day(wages=0)
-    assert s["rep_change"] == pytest.approx(0.2 - 0.6 * 0.3)
+    from engine.economy import ANGRY_PENALTY, SAT_BASELINE, SAT_WEIGHT
+    assert s["rep_change"] == pytest.approx(min(0.3, (1.0 - SAT_BASELINE) * SAT_WEIGHT) - ANGRY_PENALTY * 0.3)

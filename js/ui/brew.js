@@ -61,9 +61,15 @@ on("snapshot", (s) => {
   panel.hidden = s.phase !== "open";
   if (panel.hidden || pour) return;
   const t = drinkTarget();
-  const k = [t?.id, t?.text, JSON.stringify(s.stock), s.orders.filter((o) => o.item === "food").map((o) => o.text).join(), food?.kind].join("|");
+  // Full rebuilds only when the drink target, stock or menu changes; food orders arriving just toggle
+  // the food buttons, so a click on a chip is never lost to a rebuild mid-press.
+  const k = [t?.id, t?.text, JSON.stringify(s.stock), "mooncake" in (s.prices || {}), food?.kind].join("|");
   if (k !== renderKey) { renderKey = k; render(); }
+  else updateFoods();
 });
+function updateFoods() {
+  for (const b of panel.querySelectorAll("[data-food]")) b.disabled = !(foodTarget(b.dataset.food) || food?.kind === b.dataset.food);
+}
 on("selected", () => { renderKey = ""; if (snap && !pour) render(); });
 
 panel.addEventListener("click", (e) => {

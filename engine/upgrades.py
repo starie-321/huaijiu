@@ -2,15 +2,15 @@
 from __future__ import annotations
 
 UPGRADES = {
-    "extra_table_1": {"name": "Extra table", "cost": 15000, "desc": "+1 table for more customers."},
-    "extra_table_2": {"name": "Another table", "cost": 25000, "desc": "+1 more table.", "needs": "extra_table_1"},
-    "second_kettle": {"name": "Second kettle", "cost": 20000, "desc": "Pour 30% faster."},
-    "radio": {"name": "Rediffusion radio", "cost": 12500, "desc": "Customers +5% happier. Plays old songs."},
-    "bird_cages": {"name": "Bird cages", "cost": 10000, "desc": "Uncles stay longer and are happier."},
-    "fridge": {"name": "Ice fridge", "cost": 30000, "desc": "+40 ice now, and ice no longer melts overnight."},
-    "stall_slot_4": {"name": "Fourth stall slot", "cost": 40000, "desc": "Rent a fourth hawker stall."},
-    "signboard": {"name": "New signboard", "cost": 17500, "desc": "+0.2 reputation."},
-    "tiles": {"name": "New floor tiles", "cost": 22500, "desc": "+0.1 reputation."},
+    "extra_table_1": {"name": "Extra table", "cost": 10000, "desc": "+1 table for more customers."},
+    "extra_table_2": {"name": "Another table", "cost": 16000, "desc": "+1 more table.", "needs": "extra_table_1"},
+    "second_kettle": {"name": "Second kettle", "cost": 13000, "desc": "Pour 30% faster."},
+    "radio": {"name": "Rediffusion radio", "cost": 8000, "desc": "Customers +5% happier. Plays old songs."},
+    "bird_cages": {"name": "Bird cages", "cost": 6500, "desc": "Uncles stay longer and are happier."},
+    "fridge": {"name": "Ice fridge", "cost": 19500, "desc": "+40 ice now, and ice no longer melts overnight."},
+    "stall_slot_4": {"name": "Fourth stall slot", "cost": 26000, "desc": "Rent a fourth hawker stall."},
+    "signboard": {"name": "New signboard", "cost": 11500, "desc": "+0.2 reputation."},
+    "tiles": {"name": "New floor tiles", "cost": 14500, "desc": "+0.1 reputation."},
 }
 REP_BONUS = {"signboard": 0.2, "tiles": 0.1}
 FRIDGE_ICE = 40

@@ -76,7 +76,7 @@ export function tableAnchor(id) {
 }
 export function addExtra(obj) { extras.push(obj); }
 addExtra(createEvents(scene, world));
-export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, addExtra,
+export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, tableAnchor, addExtra,
   debugCounts: () => ({ customers: world.customers.size, helpers: world.helpers.length, tables: world.tables.length }) };
 if (window.__hjk) window.__hjk.scene = sceneApi;
 

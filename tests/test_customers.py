@@ -61,7 +61,7 @@ def test_serve_unknown_order():
 def test_impatient_customer_leaves_angry():
     s = make_shop()
     s.spawn_party("office")
-    fx = run(s, 50 + 2.5)
+    fx = run(s, KINDS["office"]["patience_min"] + 2.5)
     assert s.customers == {} and s.orders == {}
     assert "customer_left_angry" in types(fx)
     assert not any(t.dirty for t in s.tables)  # never served -> no cups left
@@ -76,7 +76,7 @@ def test_full_shop_queues_then_gives_up():
     s.update(0.0, 1070.0, 3.0, ALL)
     assert len(s.queue) == 4
     assert all(c.state == "queued" for c in s.customers.values())
-    fx = run(s, 52)
+    fx = run(s, KINDS["office"]["patience_min"] + 2)
     assert s.queue == []
     assert types(fx).count("customer_left_angry") == 4
 

@@ -8,11 +8,11 @@ from .menu import FOODS, Drink, random_drink
 
 KINDS = {
     # patience_min: game minutes until patience runs out (1 real second = 1.5 game minutes)
-    "office": {"patience_min": 50, "stay": (10, 20)},
-    "uncle": {"patience_min": 110, "stay": (30, 60)},
-    "auntie": {"patience_min": 75, "stay": (25, 45), "party": (2, 3)},
-    "student": {"patience_min": 60, "stay": (15, 30), "party": (1, 2)},
-    "trishaw": {"patience_min": 85, "stay": (15, 25)},
+    "office": {"patience_min": 65, "stay": (10, 20)},
+    "uncle": {"patience_min": 145, "stay": (30, 60)},
+    "auntie": {"patience_min": 100, "stay": (25, 45), "party": (2, 3)},
+    "student": {"patience_min": 80, "stay": (15, 30), "party": (1, 2)},
+    "trishaw": {"patience_min": 110, "stay": (15, 25)},
 }
 NAMES = {
     "office": ["Office guy", "Clerk", "Bank teller", "Salesman"],

@@ -6,11 +6,14 @@ from .menu import DEFAULT_PRICES, Drink, ingredients, price_of
 START_MONEY = 2000
 START_STOCK = {"coffee": 90, "tea": 75, "condensed": 85, "evaporated": 55, "sugar": 150,
                "milo": 28, "bread": 50, "kaya": 25, "eggs": 50, "ice": 80}
-STOCK_COST = {"coffee": 20, "tea": 20, "condensed": 30, "evaporated": 30, "sugar": 4,
-              "milo": 40, "bread": 10, "kaya": 20, "eggs": 20, "ice": 6}
+# cents per serving; a drink's ingredients cost about a third of its price, as in a real kopitiam
+STOCK_COST = {"coffee": 8, "tea": 8, "condensed": 10, "evaporated": 10, "sugar": 2,
+              "milo": 18, "bread": 8, "kaya": 12, "eggs": 12, "ice": 3}
 LOAN_STEP = 1000
 LOAN_MAX = 5000
 LOAN_INTEREST = 0.10
+SAT_BASELINE = 0.55  # mean satisfaction that neither gains nor loses reputation
+SAT_WEIGHT = 1.0
 ANGRY_PENALTY = 0.6  # reputation lost per day at 100% angry customers
 
 
@@ -131,7 +134,7 @@ class Economy:
         mean = sum(sats) / len(sats) if sats else 0.0
         total = d["angry"] + d["served"]
         angry_share = d["angry"] / total if total else 0.0
-        change = _clamp((mean - 0.6) * 0.5, -0.3, 0.3) - ANGRY_PENALTY * angry_share + d["bonus_rep"]
+        change = _clamp((mean - SAT_BASELINE) * SAT_WEIGHT, -0.3, 0.3) - ANGRY_PENALTY * angry_share + d["bonus_rep"]
         if self.loan > 0:
             change -= 0.1
         change = round(change, 4)

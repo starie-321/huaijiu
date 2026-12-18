@@ -41,5 +41,6 @@ class Clock:
 def arrival_rate(minute: float, reputation: float) -> float:
     if minute >= LAST_ARRIVAL:
         return 0.0
-    base = 0.2 if in_rush(minute) else 0.06
+    # parties per game minute; tuned so a player making a drink in ~5 real seconds keeps up
+    base = 0.09 if in_rush(minute) else 0.027
     return base * (0.6 + 0.2 * reputation)
