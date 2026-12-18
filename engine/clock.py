@@ -1,8 +1,8 @@
-"""Day clock: 06:00-18:00 in game minutes, ~8 real minutes per day."""
+"""Day clock: 06:00-18:00 in game minutes, ~13 real minutes per day."""
 
 DAY_START = 360
 DAY_END = 1080
-REAL_SECONDS_PER_DAY = 480
+REAL_SECONDS_PER_DAY = 800  # slow enough to watch customers, waiters and hawkers at work
 MAX_STEP = 1.0
 GAME_MIN_PER_SEC = (DAY_END - DAY_START) / REAL_SECONDS_PER_DAY
 RUSHES = ((420, 540), (720, 810), (900, 960))
@@ -41,6 +41,6 @@ class Clock:
 def arrival_rate(minute: float, reputation: float) -> float:
     if minute >= LAST_ARRIVAL:
         return 0.0
-    # parties per game minute; tuned so a player making a drink in ~5 real seconds keeps up
-    base = 0.09 if in_rush(minute) else 0.027
+    # parties per game minute; tuned so a player taking ~9 real seconds per drink at the prep station keeps up
+    base = 0.072 if in_rush(minute) else 0.024
     return base * (0.6 + 0.2 * reputation)

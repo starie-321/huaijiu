@@ -51,7 +51,7 @@ def dump(g) -> dict | None:
                  "parties": [[pid, list(m)] for pid, m in s.parties.items()],
                  "customers": customers,
                  "orders": [{**asdict(o), "item": _item_out(o.item)} for o in s.orders.values()],
-                 "mods": _mods_out(s.mods), "next": s._next, "minute": s.minute},
+                 "mods": _mods_out(s.mods), "next": s._next, "minute": s.minute, "dishes": s.dishes},
     }
 
 
@@ -90,4 +90,5 @@ def load(g, d: dict) -> None:
     s.orders = {o["id"]: Order(**{**o, "item": _item_in(o["item"])}) for o in sd["orders"]}
     s.mods = _mods_in(sd["mods"])
     s._next, s.minute = int(sd["next"]), float(sd["minute"])
+    s.dishes = int(sd.get("dishes", 0))
     g.phase, g.paused = "open", True

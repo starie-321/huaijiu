@@ -8,6 +8,9 @@ STALLS = {
     "satay": {"name": "Satay", "rent": 1000, "draw": 1.20, "color": "#b5651d"},
 }
 START_STALLS = ("chicken_rice", "char_kway_teow", "popiah")
+DISH_CHANCE = 0.45      # chance a seated customer also orders a dish from a hawker stall
+COOK_MIN = (8.0, 14.0)  # game minutes for the hawker to cook and carry it over
+DISH_CUT = 40           # cents the towkay keeps from each stall dish sold in the shop
 SLOTS = 4
 
 

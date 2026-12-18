@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from .clock import arrival_rate
 from .menu import FOODS, Drink, random_drink
+from .stalls import STALLS, DISH_CHANCE, COOK_MIN
 
 KINDS = {
     # patience_min: game minutes until patience runs out (1 real second = 1.5 game minutes)
@@ -22,7 +23,7 @@ NAMES = {
     "trishaw": ["Trishaw uncle", "Lorry driver"],
 }
 MAX_QUEUE = 4
-WALK_MIN = 1.0
+WALK_MIN = 3.5  # game minutes to walk between the door and a seat (matches the 3D walk)
 FOOD_CHANCE = 0.3
 WRONG_PENALTY = 0.2
 
@@ -55,6 +56,8 @@ class Customer:
     fixed_order: object = None
     greeting: str | None = None
     tip_bonus: int = 0
+    dish: str | None = None          # hawker-stall dish ordered, if any
+    dish_timer: float | None = None  # game minutes until it arrives; None once delivered
 
     @property
     def satisfaction(self) -> float:
@@ -89,6 +92,8 @@ class Shop:
         self.customers: dict[int, Customer] = {}
         self.orders: dict[int, Order] = {}
         self.mods: dict = {}
+        self.stalls: list = []  # stall kinds open today (dishes customers can order)
+        self.dishes = 0         # stall dishes delivered today
         self._next = 1
         self._fx: list[dict] = []
         self.minute = 0.0
@@ -207,6 +212,11 @@ class Shop:
             o = Order(self._id(), c.id, item, self.minute, text)
             self.orders[o.id] = o
             self._fx.append({"type": "order_placed", "id": o.id, "customer_id": c.id})
+        if self.stalls and self.rng.random() < DISH_CHANCE:
+            w = [STALLS[k]["draw"] for k in self.stalls]
+            c.dish = self.rng.choices(self.stalls, weights=w)[0]
+            c.dish_timer = self.rng.uniform(*COOK_MIN)
+            self._fx.append({"type": "dish_ordered", "customer_id": c.id, "stall": c.dish, "table": c.table})
         if c.greeting:
             self._fx.append({"type": "say", "customer_id": c.id, "name": c.name, "text": c.greeting})
 
@@ -247,10 +257,16 @@ class Shop:
                 if c.timer <= 0:
                     c.state = "seated"
                     self._place_orders(c, can_make)
-            elif c.state == "served":
+            elif c.state == "served" and c.dish_timer is None:
                 c.timer -= game_minutes
                 if c.timer <= 0:
                     self._leave(c, "happy")
+            if c.dish_timer is not None and c.state in ("seated", "served"):
+                c.dish_timer -= game_minutes
+                if c.dish_timer <= 0:
+                    c.dish_timer = None
+                    self.dishes += 1
+                    self._fx.append({"type": "dish_delivered", "customer_id": c.id, "stall": c.dish, "table": c.table})
             elif c.state == "leaving":
                 c.timer -= game_minutes
                 if c.timer <= 0:

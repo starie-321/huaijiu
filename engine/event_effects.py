@@ -105,7 +105,7 @@ class EventRunner:
             if m >= REPORTER[1] and not s.get("done"):
                 s["done"] = True
                 sc = s["scores"]
-                passed = len(sc) >= 3 and sum(sc) / len(sc) >= 0.8
+                passed = len(sc) >= 1 and sum(sc) / len(sc) >= 0.8
                 if passed:
                     g.econ.day["bonus_rep"] += 0.5
                 fx.append({"type": "reporter_result", "passed": passed, "served": len(sc)})

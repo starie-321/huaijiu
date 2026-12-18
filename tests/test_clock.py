@@ -1,9 +1,9 @@
-from engine.clock import Clock, arrival_rate, DAY_END
+from engine.clock import Clock, arrival_rate, DAY_END, REAL_SECONDS_PER_DAY, GAME_MIN_PER_SEC
 
 
-def test_full_day_takes_480_real_seconds():
+def test_full_day_takes_REAL_SECONDS_PER_DAY():
     c = Clock()
-    for _ in range(959):
+    for _ in range(REAL_SECONDS_PER_DAY * 2 - 1):
         c.advance(0.5)
     assert not c.closed
     c.advance(0.5)
@@ -13,9 +13,9 @@ def test_full_day_takes_480_real_seconds():
 def test_dt_is_clamped():
     c = Clock()
     c.advance(100.0)
-    assert c.minute == 360 + 1.5
+    assert c.minute == 360 + GAME_MIN_PER_SEC
     c.advance(-5)
-    assert c.minute == 360 + 1.5
+    assert c.minute == 360 + GAME_MIN_PER_SEC
 
 
 def test_text_and_mood():

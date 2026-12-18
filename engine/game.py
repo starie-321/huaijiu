@@ -16,7 +16,7 @@ from .events import EVENTS, schedule, describe, month_of, MONTH_NAMES
 from .event_effects import EventRunner
 from . import daystate
 from .upgrades import UPGRADES, REP_BONUS, FRIDGE_ICE, POUR_SPEED, shop_mods, table_count
-from .stalls import STALLS, START_STALLS, SLOTS, draw as stall_draw, rent as stall_rent
+from .stalls import STALLS, START_STALLS, SLOTS, DISH_CUT, draw as stall_draw, rent as stall_rent
 
 MILESTONE_REP = 5.0
 BREAD_SPOIL = 0.25
@@ -78,6 +78,7 @@ class Game:
         if abs(mult - 1.0) > 1e-12:
             mods["arrival"] = mult
         self.shop.mods = mods
+        self.shop.stalls = [k for k in self.stalls if k]
 
     # ------------------------------------------------------------- step
     def step(self, dt_real: float) -> dict:
@@ -126,7 +127,9 @@ class Game:
     def _close(self):
         self._absorb(self.shop.close())
         self.towkay_busy, self.towkay_table = 0.0, None
-        self.ledger = self.econ.close_day(self.staff.wages(), stall_rent(self.stalls))
+        dishes = self.shop.dishes
+        self.ledger = self.econ.close_day(self.staff.wages(), stall_rent(self.stalls) + DISH_CUT * dishes)
+        self.ledger["dishes"] = dishes
         self.ledger["spoiled"] = self._spoil()
         self.phase = "ledger"
         self._fx.append({"type": "day_closed", "day": self.day})
