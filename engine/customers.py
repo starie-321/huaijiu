@@ -8,7 +8,7 @@ from .menu import FOODS, Drink, random_drink
 
 KINDS = {
     "office": {"patience_min": 4, "stay": (10, 20)},
-    "uncle": {"patience_min": 9, "stay": (40, 90)},
+    "uncle": {"patience_min": 9, "stay": (30, 60)},
     "auntie": {"patience_min": 6, "stay": (25, 45), "party": (2, 3)},
     "student": {"patience_min": 5, "stay": (15, 30), "party": (1, 2)},
     "trishaw": {"patience_min": 7, "stay": (15, 25)},
@@ -128,10 +128,19 @@ class Shop:
         return [self.customers[c] for c in self.parties.get(pid, []) if c in self.customers]
 
     def _free_table(self, size: int, pid: int):
-        for t in self.tables:
-            if not t.dirty and not t.party and not t.reserved and size <= self.seats:
+        """An empty clean table first; otherwise share a clean table (kopitiam style)."""
+        usable = [t for t in self.tables if not t.dirty and not t.reserved]
+        for t in usable:
+            if not t.party and size <= self.seats:
+                return t
+        for t in usable:
+            if self.seats - len(t.party) >= size:
                 return t
         return None
+
+    def _free_seats(self, t):
+        taken = {self.customers[c].seat for c in t.party if c in self.customers}
+        return [i for i in range(self.seats) if i not in taken]
 
     def _seat_queue(self):
         for pid in list(self.queue):
@@ -143,7 +152,7 @@ class Shop:
             if t is None:
                 continue
             self.queue.remove(pid)
-            for seat, c in enumerate(members):
+            for seat, c in zip(self._free_seats(t), members):
                 c.state, c.table, c.seat, c.timer = "walking_in", t.id, seat, WALK_MIN
                 t.party.append(c.id)
 

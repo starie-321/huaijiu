@@ -41,5 +41,5 @@ class Clock:
 def arrival_rate(minute: float, reputation: float) -> float:
     if minute >= LAST_ARRIVAL:
         return 0.0
-    base = 0.45 if in_rush(minute) else 0.12
+    base = 0.2 if in_rush(minute) else 0.06
     return base * (0.6 + 0.2 * reputation)

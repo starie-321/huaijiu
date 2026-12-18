@@ -4,10 +4,10 @@ from __future__ import annotations
 from .menu import DEFAULT_PRICES, Drink, ingredients, price_of
 
 START_MONEY = 2000
-START_STOCK = {"coffee": 40, "tea": 40, "condensed": 20, "evaporated": 20, "sugar": 60,
-               "milo": 20, "bread": 20, "kaya": 20, "eggs": 30, "ice": 40}
-STOCK_COST = {"coffee": 10, "tea": 10, "condensed": 50, "evaporated": 50, "sugar": 2,
-              "milo": 20, "bread": 5, "kaya": 30, "eggs": 10, "ice": 3}
+START_STOCK = {"coffee": 70, "tea": 60, "condensed": 55, "evaporated": 40, "sugar": 150,
+               "milo": 20, "bread": 40, "kaya": 20, "eggs": 40, "ice": 70}
+STOCK_COST = {"coffee": 10, "tea": 10, "condensed": 15, "evaporated": 15, "sugar": 2,
+              "milo": 20, "bread": 5, "kaya": 10, "eggs": 10, "ice": 3}
 LOAN_STEP = 1000
 LOAN_MAX = 5000
 LOAN_INTEREST = 0.10
@@ -48,6 +48,11 @@ class Economy:
     def waste(self, item) -> None:
         for k, n in ingredients(item).items():
             self.stock[k] = max(0, self.stock.get(k, 0) - n)
+            self.day["wastage"] += STOCK_COST.get(k, 0) * n
+
+    def waste_paid(self, item) -> None:
+        """Record wastage for an item whose stock was already consumed."""
+        for k, n in ingredients(item).items():
             self.day["wastage"] += STOCK_COST.get(k, 0) * n
 
     def buy(self, item: str, qty: int) -> str | None:
@@ -123,7 +128,7 @@ class Economy:
         self.money -= repaid
         sats = d["satisfaction"]
         mean = sum(sats) / len(sats) if sats else 0.0
-        change = _clamp((mean - 0.6) * 0.5, -0.3, 0.3) - 0.05 * d["angry"] + d["bonus_rep"]
+        change = _clamp((mean - 0.6) * 0.5, -0.3, 0.3) - min(0.3, 0.02 * d["angry"]) + d["bonus_rep"]
         if self.loan > 0:
             change -= 0.1
         change = round(change, 4)
@@ -135,3 +140,4 @@ class Economy:
                    "rep_change": change, "reputation": self.reputation}
         self.day = _new_day()
         return summary
+

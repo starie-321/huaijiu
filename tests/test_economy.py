@@ -30,7 +30,7 @@ def test_waste_records_cost():
 def test_buy_insufficient_money():
     e = Economy()
     e.money = 5
-    assert e.buy("condensed", 1) == "not_enough_money"
+    assert e.buy("milo", 1) == "not_enough_money"
     assert e.money == 5
     assert e.buy("caviar", 1) == "unknown_item"
     assert e.buy("coffee", 0) == "bad_qty"
