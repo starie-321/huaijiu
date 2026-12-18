@@ -66,7 +66,7 @@ class Economy:
     def price_factor(self, item) -> float:
         key = item.base if isinstance(item, Drink) else item
         ratio = self.prices[key] / DEFAULT_PRICES.get(key, self.prices[key])
-        return _clamp(1.4 - 0.4 * ratio, 0.6, 1.0)
+        return round(_clamp(1.4 - 0.4 * ratio, 0.6, 1.0), 4)
 
     def charge(self, item, satisfaction: float) -> int:
         price = price_of(item, self.prices)
