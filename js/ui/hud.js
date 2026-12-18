@@ -9,8 +9,8 @@ hud.innerHTML = `<div class="time" data-f="time"></div>
   <div class="row"><span>Cash box</span><span data-f="money"></span></div>
   <div class="row" data-f="loanrow" hidden><span>Ah Long loan</span><span class="neg" data-f="loan"></span></div>
   <div class="badge" data-f="badge"></div>
-  <div class="tools"><button class="icon-btn" id="btn-pause" aria-pressed="false">Pause (P)</button>
-  <button class="icon-btn" id="btn-settings">Sound</button><button class="icon-btn" id="btn-lingo" aria-label="Lingo cheat-sheet (L)">Lingo (L)</button></div>`;
+  <div class="tools"><button class="icon-btn" id="btn-pause" aria-pressed="false" title="Pause (P)">Pause</button>
+  <button class="icon-btn" id="btn-settings">Sound</button><button class="icon-btn" id="btn-lingo" aria-label="Lingo cheat-sheet (L)" title="Lingo cheat-sheet (L)">Lingo</button></div>`;
 const f = (k) => hud.querySelector(`[data-f="${k}"]`);
 const els = { time: f("time"), day: f("day"), stars: f("stars"), money: f("money"), loanrow: f("loanrow"), loan: f("loan"), badge: f("badge") };
 const pauseBtn = $("btn-pause");
@@ -34,7 +34,7 @@ on("snapshot", (s) => {
     els.badge.style.background = ev ? ev.color || "#d7322b" : "#1f6b4f";
     els.badge.innerHTML = ev ? "Event: " + esc(ev.name) : "Normal day";
   });
-  set("paused", s.paused, (v) => { pauseBtn.textContent = v ? "Resume (P)" : "Pause (P)"; pauseBtn.setAttribute("aria-pressed", String(v)); });
+  set("paused", s.paused, (v) => { pauseBtn.textContent = v ? "Resume" : "Pause"; pauseBtn.setAttribute("aria-pressed", String(v)); });
 });
 hud.addEventListener("click", (e) => {
   const id = e.target.closest("button")?.id;

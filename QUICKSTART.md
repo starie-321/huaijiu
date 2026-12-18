@@ -20,8 +20,8 @@ Manual alternative: run `python3 -m http.server 8000` in this folder, then open 
 ## 2. Your first day
 
 1. Click **New game**, then **Open shop**. Click anywhere to turn on the music.
-2. **Orders** appear as tickets along the top. Click one.
-3. In the **Drinks counter**, pick what the ticket says:
+2. **Orders** appear as tickets along the top. Click one. The **Prep station** on the right switches to it.
+3. Build the drink one step at a time, picking what the ticket says:
 
    | Order says | Pick |
    |---|---|
@@ -30,9 +30,11 @@ Manual alternative: run `python3 -m http.server 8000` in this folder, then open 
    | **siew dai** / **ga dai** / **kosong** | sugar: less / more / none |
    | **peng** | iced |
 
-   e.g. **Kopi-C siew dai peng** = Kopi, -C, Siew dai, Peng.
-4. **Hold Pour** (or hold **Space**) and let go when the fill reaches the green band.
-5. **Kaya toast / Soft eggs:** click once to start cooking, and again near the marker to serve.
+   e.g. **Kopi-C siew dai peng** = Kopi, -C, Siew dai, Peng. On days 1–3 the right choice has a dashed green outline
+   (turn **Hints** on or off any time). Then press **Serve**, and Ah Boy carries it to the table.
+4. **Kaya toast:** put bread on the grill and take it off when golden brown, spread kaya, serve.
+   **Soft eggs:** crack them, take them out when the timer ring turns green, add soy sauce, serve.
+5. Customers also order from the hawker stalls. The hawker cooks and delivers; you earn a cut.
 6. **Dirty tables** stop new customers sitting down. Click a table in the shop (or press **C**) to clear it.
 
 The lingo cheat-sheet stays on screen for your first three days (press **L** to show or hide it).
@@ -43,7 +45,7 @@ The **ledger** shows the day's takings. Use the tabs before opening tomorrow:
 - **Stock**: buy ingredients. Ice melts overnight and some bread goes stale.
 - **Prices**: higher prices earn more but make customers less happy.
 - **Upgrades**: tables, a second kettle, a radio and more.
-- **Staff**: hire helpers to clear tables.
+- **Staff**: hire waiters to clear tables and carry orders.
 - **Stalls**: choose the hawker stalls that rent space from you.
 
 Reach **5 stars** to win **Kopitiam of the Year**. Short of money? The Ah Long lends a little, at 10% interest. There's no game over.
@@ -52,12 +54,15 @@ Reach **5 stars** to win **Kopitiam of the Year**. Short of money? The Ah Long l
 
 | Key | Action |
 |---|---|
-| Space | hold to pour |
+| 1–4 | choose at the prep station |
+| Enter | serve |
+| Backspace | pour away / bin it |
+| D / T / E | drinks / toast / eggs |
 | C | clear a dirty table |
 | L | lingo cheat-sheet |
 | P / Esc | pause |
 | M | mute |
-| Mouse drag / wheel | turn / zoom the view |
+| Mouse drag | turn the view |
 
 The game saves itself in your browser. Choose **Continue** to carry on, even from the middle of a day.
 

@@ -43,7 +43,7 @@ function moodFor(s) {
   return s.mood;
 }
 
-const FX = { served_ok: "coin", served_wrong: "wrong", customer_arrived: "door", table_cleared: "clear",
+const FX = { served_wrong: "wrong", customer_arrived: "door", table_cleared: "clear",
   lion_dance: "lion", inspector_result: "gong", reporter_flash: "camera", milestone: "fanfare" };
 on("snapshot", (s) => {
   wantMood = moodFor(s);
@@ -53,6 +53,7 @@ on("snapshot", (s) => {
   const ev = s.event || {};
   sfx.setAmbience({ open: s.phase === "open" && !s.paused, customers: s.customers.length, rain: ev.weather === "rain", fansOff: !!ev.fans_off });
 });
+on("delivered", (d) => { if (sfx && d.ok) sfx.play(d.kind === "dish" ? "clear" : "coin"); }); // cha-ching when it reaches the table
 on("sfx", (name) => {
   if (!sfx) return;
   if (name === "pour-start") sfx.startPour();

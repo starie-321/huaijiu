@@ -10,18 +10,19 @@ const STOCK_NAMES = { coffee: "Coffee powder", tea: "Tea leaves", condensed: "Co
 const PRICE_NAMES = { kopi: "Kopi", teh: "Teh", milo: "Milo", yuanyang: "Yuan Yang", iced_extra: "Peng (extra)", kaya_toast: "Kaya toast set", soft_eggs: "Soft eggs", mooncake: "Mooncake" };
 const LOW = { coffee: 25, tea: 20, condensed: 20, evaporated: 15, sugar: 50, milo: 8, bread: 14, kaya: 7, eggs: 14, ice: 25 };
 const ERR = { not_enough_money: "Not enough money!", loan_limit: "The Ah Long won't lend you more.", out_of_range: "Price out of range.",
-  owned: "You already have that.", needs_extra_table_1: "Buy the first extra table first.", max_helpers: "Three helpers is the most the shop can fit.",
-  no_helpers: "No helpers left to let go.", in_use: "That stall is already in another slot.", locked: "Buy the fourth stall slot first." };
+  owned: "You already have that.", needs_extra_table_1: "Buy the first extra table first.", max_helpers: "Three waiters is the most the shop can fit.",
+  no_helpers: "No waiters left to let go.", in_use: "That stall is already in another slot.", locked: "Buy the fourth stall slot first." };
 const TABS = ["Stock", "Prices", "Upgrades", "Staff", "Stalls"];
 let lastPhase = null, mode = null, tab = "Stock";
 
 export function showTitle(hasSave) {
   mode = "title";
+  requestAnimationFrame(fitCard);
   screen.innerHTML = `<div class="card panel title-card"><h2>懷舊咖啡店</h2><div class="sub">Huai Jiu Kopitiam</div>
     <p>You are the towkay. Brew the kopi, keep the uncles happy, and keep the shop running.</p>
     <div class="actions">${hasSave ? '<button class="btn alt" id="btn-continue">Continue</button>' : ""}
     <button class="btn" id="btn-new">New game</button></div>
-    <p style="font-size:13px">Click anywhere to start the music · Space to pour · P to pause</p></div>`;
+    <p style="font-size:13px">Click anywhere to start the music · keys 1–4 and Enter at the prep station · P to pause</p></div>`;
 }
 on("title", ({ hasSave }) => showTitle(hasSave));
 
@@ -48,10 +49,10 @@ function upgradeRows(s) {
 }
 function staffRows(s) {
   const c = s.catalog;
-  return `<div class="line"><span>Helpers (clear tables)<small>${money(c.wage)} wage each per day</small></span><span class="q">
-    ${actBtn({ type: "fire" }, "−", `${s.helper_count ? "" : "disabled"} aria-label="Let a helper go"`)}<b>${s.helper_count}</b>
-    ${actBtn({ type: "hire" }, "+", `${s.helper_count >= c.max_helpers ? "disabled" : ""} aria-label="Hire a helper"`)}</span></div>
-    <p class="hint">Helpers walk over and clear dirty tables. Without them, click dirty tables yourself.</p>`;
+  return `<div class="line"><span>Waiters (clear tables, carry orders)<small>${money(c.wage)} wage each per day</small></span><span class="q">
+    ${actBtn({ type: "fire" }, "−", `${s.helper_count ? "" : "disabled"} aria-label="Let a waiter go"`)}<b>${s.helper_count}</b>
+    ${actBtn({ type: "hire" }, "+", `${s.helper_count >= c.max_helpers ? "disabled" : ""} aria-label="Hire a waiter"`)}</span></div>
+    <p class="hint">Waiters clear dirty tables and help Ah Boy carry orders to tables. Without them, click dirty tables yourself.</p>`;
 }
 function stallRows(s) {
   const st = s.catalog.stalls, slots = s.stalls.slots;
@@ -60,7 +61,7 @@ function stallRows(s) {
     const opts = [`<option value="">— empty —</option>`].concat(Object.entries(st).map(([k, v]) =>
       `<option value="${k}" ${k === cur ? "selected" : ""} ${k !== cur && slots.includes(k) ? "disabled" : ""}>${esc(v.name)} · rent ${money(v.rent)}/day</option>`));
     return `<div class="line"><span>Slot ${i + 1}</span><span class="q"><select data-slot="${i}" aria-label="Stall in slot ${i + 1}">${opts.join("")}</select></span></div>`;
-  }).join("") + `<p class="hint">Stalls pay rent every night. Popular stalls bring more customers.</p>`;
+  }).join("") + `<p class="hint">Stalls pay rent every night, plus a cut of every dish your customers order from them. Popular stalls bring more customers.</p>`;
 }
 function shopTabs(s) {
   const body = { Stock: () => stockRows(s, true), Prices: () => priceRows(s), Upgrades: () => upgradeRows(s),
@@ -88,8 +89,8 @@ function ledger(s) {
   screen.innerHTML = `<div class="card panel ledger"><h2>Day ${s.day} ledger</h2>${award}
     <div class="cols"><div><h3>Takings</h3>
       ${row(`Sales (${L.items} items)`, money(L.sales))}${row("Tips", money(L.tips))}
-      ${L.income ? row("Stall rent", money(L.income)) : ""}
-      ${row("Helper wages", "−" + money(L.wages), "negv")}${L.fines ? row("Fines", "−" + money(L.fines), "negv") : ""}
+      ${L.income ? row(L.dishes ? `Stall rent + cut of ${L.dishes} hawker dish${L.dishes === 1 ? "" : "es"}` : "Stall rent", money(L.income)) : ""}
+      ${row("Waiter wages", "−" + money(L.wages), "negv")}${L.fines ? row("Fines", "−" + money(L.fines), "negv") : ""}
       ${L.loan_repaid ? row("Paid Ah Long", "−" + money(L.loan_repaid), "negv") : ""}
       ${row("Profit", money(L.profit), L.profit >= 0 ? "pos" : "negv")}
       ${row("Happy customers", L.served)}${row("Angry customers", L.angry, L.angry ? "negv" : "")}
@@ -107,6 +108,16 @@ function ledger(s) {
 function paused() {
   screen.innerHTML = `<div class="title-card"><div class="paused">Paused</div><div class="actions"><button class="btn" id="btn-resume">Resume (P)</button></div></div>`;
 }
+
+// Shrink the ledger/briefing card to fit the window (no scrolling), whatever tab is open.
+function fitCard() {
+  const c = screen.querySelector(".card");
+  if (!c) return;
+  c.style.zoom = "";
+  const h = c.getBoundingClientRect().height;
+  if (h > innerHeight - 24) c.style.zoom = String(Math.max(0.5, (innerHeight - 24) / h));
+}
+addEventListener("resize", fitCard);
 
 let drawKey = "";
 on("snapshot", render);
@@ -129,6 +140,7 @@ function render(s) {
   mode = s.phase;
   if (s.phase === "briefing") { briefing(s); if (entering) emit("save"); }
   if (s.phase === "ledger") ledger(s);
+  fitCard();
   if (fkey) screen.querySelector(fkey)?.focus();
 }
 

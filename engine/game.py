@@ -223,7 +223,11 @@ class Game:
                              "text": self.regulars.line(c.regular, "happy", self.rng)})
         cents = self.econ.charge(item, c.scores[-1])
         self._fx.append({"type": "served_ok", "customer_id": c.id, "order_id": order.id,
-                         "cents": cents})
+                         "cents": cents, "score": round(c.scores[-1], 2), "table": c.table,
+                         "seat": c.seat, "kind": "drink" if isinstance(item, Drink) else "food",
+                         "item": item.base if isinstance(item, Drink) else item,
+                         "iced": isinstance(item, Drink) and item.temp == "iced",
+                         "done": c.state == "served"})
         self._fx.append({"type": "coin", "cents": cents, "customer_id": c.id})
         return None
 
@@ -320,10 +324,13 @@ class Game:
             "customers": [{"id": c.id, "kind": c.kind, "name": c.name, "state": c.state,
                            "table": c.table, "seat": c.seat, "patience": round(c.patience, 3),
                            "mood": c.mood, "regular": c.regular, "party": c.party_id,
+                           "dish": c.dish, "dish_pending": c.dish_timer is not None,
                            "queue_pos": s.queue.index(c.party_id) if c.party_id in s.queue else None}
                           for c in s.customers.values()],
             "orders": [{"id": o.id, "customer_id": o.customer_id,
                         "item": "drink" if isinstance(o.item, Drink) else "food",
+                        "drink": o.item.to_dict() if isinstance(o.item, Drink) else None,
+                        "food": None if isinstance(o.item, Drink) else o.item,
                         "text": o.text or item_text(o.item),
                         "name": s.customers[o.customer_id].name,
                         "table": s.customers[o.customer_id].table,

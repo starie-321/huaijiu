@@ -1,4 +1,4 @@
-// Plays real days through the UI on every event: brew panel, food, table clearing (scene click + C), pause,
+// Plays real days through the UI on every event: prep station (drinks step by step, toast, eggs), table clearing (scene click + C), pause,
 // mute, settings, coach tips, then ledger tabs. node tests/e2e/playthrough.mjs [event...]  ("" = normal day)
 import { launch, startServer, check } from "./lib.mjs";
 
@@ -11,18 +11,19 @@ function parseLingo(text) {
     temp: t.includes("peng") ? "iced" : "hot",
   };
 }
-const FOOD = { "Kaya toast set": ["kaya_toast", 3.0], "Soft-boiled eggs": ["soft_eggs", 4.4], "Mooncake": ["mooncake", 1.2] };
+// real milliseconds to wait at each food step (grill until golden, eggs until the ring is green)
+const FOOD = { kaya_toast: [4600, 0, 0], soft_eggs: [6300, 0, 0], mooncake: [0] }; // wait after each step tap
 const ARGS = process.argv.slice(2);
 const EVENTS = ARGS.length ? ARGS.map((a) => (a === "normal" ? "" : a))
   : ["", "cny", "rain", "inspector", "fourd", "booking", "outage", "reporter", "midautumn", "celebration"];
-const SPEED = Number(process.env.HJK_SPEED || 3);
-const PLAY_UNTIL = Number(process.env.HJK_UNTIL || 690); // play by hand until 11:30, then fast-forward
+const SPEED = Number(process.env.HJK_SPEED || 2);
+const PLAY_UNTIL = Number(process.env.HJK_UNTIL || 600); // play by hand until 10:00, then fast-forward
 
 const tap = (page, sel) => page.evaluate((q) => { const el = document.querySelector(q); if (!el || el.disabled) return false; el.click(); return true; }, sel);
-async function pourFor(page, ms) {
-  await page.evaluate(() => document.getElementById("btn-pour").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true })));
-  await page.waitForTimeout(ms);
-  await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })));
+const idle = (page) => page.waitForFunction(() => !document.getElementById("brew").classList.contains("busy"), null, { timeout: 8000 });
+async function served(page, before) {
+  await page.waitForTimeout(450); // stir animation
+  return page.evaluate((n) => window.__hjk.fx.slice(n), before);
 }
 const server = await startServer();
 const browser = await launch();
@@ -39,6 +40,7 @@ for (const ev of EVENTS) {
     await page.waitForSelector("#btn-new", { timeout: 120000 });
     await page.click("#btn-new");
     await page.click("#btn-start");
+    await page.evaluate(async () => { const bus = await import("/js/bus.js"); window.__deliv = 0; bus.on("delivered", () => window.__deliv++); });
     const s0 = await page.evaluate(() => window.__hjk.last);
     check(!ev || s0.event?.id === ev, `event is ${ev || "none"}`);
     await page.keyboard.press("m"); await page.keyboard.press("m");
@@ -55,18 +57,23 @@ for (const ev of EVENTS) {
         continue;
       }
       await tap(page, "#coach:not([hidden]) [data-next]");
-      const f = s.orders.find((o) => FOOD[o.text]);
-      if (f) {
-        const [kind, secs] = FOOD[f.text];
-        const sel = `#brew [data-food="${kind}"]`;
-        if (await page.$(`${sel}:not([disabled])`)) {
-          const before = await page.evaluate(() => window.__hjk.fx.length);
-          await tap(page, sel);
-          await page.waitForTimeout(secs * 800);
-          await tap(page, sel);
+      const f = s.orders.find((o) => o.food && FOOD[o.food]);
+      if (f && await page.$(`.ticket[data-id="${f.id}"]`)) {
+        await tap(page, `.ticket[data-id="${f.id}"]`); // the station follows the ticket
+        await tap(page, `#brew [data-mode="${f.food}"]`);
+        await idle(page);
+        for (const ms of FOOD[f.food]) {
+          await tap(page, '#brew [data-do="food"]:not([disabled])');
+          await page.waitForTimeout(ms + 50);
+          await idle(page);
+        }
+        const before = await page.evaluate(() => window.__hjk.fx.length);
+        if (await tap(page, '#brew [data-do="serve"]:not([disabled])')) {
           const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
           if (fx.includes("served_ok")) stats.food++;
         }
+        await tap(page, '#brew [data-do="bin"]:not([disabled])'); // nobody took it: bin it
+        await tap(page, '#brew [data-mode="drink"]');
       }
       const s2 = await page.evaluate(() => window.__hjk.last);
       if (s2.phase !== "open") break;
@@ -74,22 +81,28 @@ for (const ev of EVENTS) {
       const o = s2.orders.find((x) => x.item === "drink" && x.text !== "The usual");
       if (o && await page.$(`.ticket[data-id="${o.id}"]`)) {
         await tap(page, `.ticket[data-id="${o.id}"]`);
+        await tap(page, '#brew [data-mode="drink"]');
         const d = parseLingo(o.text);
+        const keyboard = stats.drinks % 3 === 2; // every third drink by keyboard (1-4, Enter)
         for (const k of ["base", "milk", "sugar", "temp"]) {
-          const sel = `#brew .chips[data-k=${k}] .chip[data-v=${d[k]}]:not([disabled])`;
-          await tap(page, sel);
+          const n = await page.evaluate(([k, v]) => [...document.querySelectorAll(`#brew .opt[data-k=${k}]`)].findIndex((b) => b.dataset.v === v), [k, d[k]]);
+          if (n < 0) continue; // no milk step for Milo / Yuan Yang
+          if (keyboard) await page.keyboard.press(String(n + 1));
+          else await tap(page, `#brew .opt[data-k=${k}][data-v=${d[k]}]:not([disabled])`);
+          await page.waitForTimeout(30);
+          await idle(page);
         }
-        const band = 0.55 + ((o.id * 13) % 17) / 100;
-        const pour = await page.$("#btn-pour:not([disabled])");
         const stillThere = await page.evaluate((id) => window.__hjk.last.orders.some((x) => x.id === id), o.id);
-        if (pour && stillThere) {
+        const ready = await page.$('#brew [data-do="serve"]:not([disabled])');
+        if (ready && stillThere) {
+          await tap(page, `.ticket[data-id="${o.id}"]`);
           const before = await page.evaluate(() => window.__hjk.fx.length);
-          await pourFor(page, band * 1600 / (s2.pour_speed || 1));
-          await page.waitForTimeout(60);
-          const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
+          if (keyboard) await page.keyboard.press("Enter"); else await tap(page, '#brew [data-do="serve"]');
+          const fx = await served(page, before);
           if (fx.includes("served_ok")) stats.drinks++;
           else if (fx.includes("served_wrong")) { stats.wrong++; stats.rejected.push(o.text); }
         }
+        await tap(page, '#brew [data-do="reset"]:not([disabled])');
       }
       // clear a dirty table: alternate a click on the 3D table and the C key
       const s3 = await page.evaluate(() => window.__hjk.last);
@@ -109,8 +122,10 @@ for (const ev of EVENTS) {
     }
     await page.waitForSelector("#btn-next", { timeout: 30000 });
     const L = await page.evaluate(() => window.__hjk.last.ledger);
+    stats.delivered = await page.evaluate(() => window.__deliv);
     console.log(`   drinks ${stats.drinks}, food ${stats.food}, wrong ${stats.wrong}, table clicks ${stats.clicks}, C ${stats.keys}, usual seen ${stats.usual}; ledger happy ${L.served} angry ${L.angry} profit $${L.profit / 100}`);
-    check(stats.drinks > 5, "served drinks through the panel");
+    check(stats.drinks > 2, "served drinks at the prep station"); // headless WebGL runs ~7 fps, so the bot is slow
+    check(stats.delivered > 0, `orders carried to tables (${stats.delivered})`);
     check(stats.wrong === 0, `no wrong drinks from correct lingo (${stats.rejected.slice(0, 5).join(", ")})`);
     for (const t of ["Prices", "Upgrades", "Staff", "Stalls", "Stock"]) await page.click(`[data-tab="${t}"]`);
     await page.click('[data-tab="Staff"]');

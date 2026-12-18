@@ -18,8 +18,8 @@ export function buildShop(scene) {
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 13.6), texMat(floorTex));
   floor.receiveShadow = true; at(floor, 0, -0.15, 1.8); scene.add(floor);
   scene.add(at(box(14.2, 0.2, 0.6, "#9c9284", { out: 0 }), 0, -0.2, 8.8));
-  const road = new THREE.Mesh(new THREE.BoxGeometry(30, 0.1, 16), M("#b7a98f"));
-  road.receiveShadow = true; at(road, 0, -0.35, 16); scene.add(road);
+  const road = new THREE.Mesh(new THREE.BoxGeometry(160, 0.1, 140), M("#b7a98f")); // street and surroundings, fills the view at any aspect
+  road.receiveShadow = false; at(road, 0, -0.35, 8); scene.add(road);
 
   // walls: mint upper, green-and-white tiles lower
   const tileTex = canvasTex(256, 128, (g, w, h) => {
@@ -116,7 +116,7 @@ export function buildShop(scene) {
     const cm = M(col);
     g.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.08), [cm, cm, cm, cm, texMat(st), cm]), 0, 2.7, 0.4));
     const steams = [];
-    let hawker = null;
+    let hawker = null, look = null;
     if (!open) {
       for (let k = 0; k < 5; k++) g.add(at(box(2.2, 0.16, 0.04, "#a9a296", { out: 0 }), 0, 1.25 + k * 0.2, 0.42)); // shutters
     } else {
@@ -129,7 +129,8 @@ export function buildShop(scene) {
         g.add(at(box(1.0, 0.12, 0.35, "#3a2a20"), 0.4, 1.12, 0.1));
         for (let k = 0; k < 6; k++) { const sk = box(0.04, 0.03, 0.4, "#8b4a1a", { out: 0 }); at(sk, 0.0 + k * 0.15, 1.22, 0.1); g.add(sk); }
       }
-      hawker = person({ shirt: kind === "char_kway_teow" ? "#fff" : "#f4e7c5", pants: "#3a3a3a", skin: SKIN[i], shorts: kind === "char_kway_teow" });
+      look = { shirt: kind === "char_kway_teow" ? "#fff" : "#f4e7c5", pants: "#3a3a3a", skin: SKIN[i], shorts: kind === "char_kway_teow" };
+      hawker = person(look);
       at(hawker, 0.2, 0, -0.75); g.add(hawker);
       for (let k = 0; k < 4; k++) {
         const sm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
@@ -138,7 +139,7 @@ export function buildShop(scene) {
     }
     const [x, z, ry] = SLOT_POS[i];
     g.rotation.y = ry; at(g, x, 0, z);
-    return { group: g, hawker, steams, kind };
+    return { group: g, hawker, steams, kind, look, cook: 0 };
   }
   anim.setStalls = (slots, unlocked) => {
     slots.forEach((kind, i) => {
@@ -195,13 +196,34 @@ export function buildShop(scene) {
     const tex = has.has("tiles") ? anim.tileTex : anim.floorTex;
     if (anim.floor.material.map !== tex) { anim.floor.material.map = tex; anim.floor.material.needsUpdate = true; }
   };
+  // Stall hooks for the world: who cooks, where the counter front is, hide the hawker while delivering.
+  const stallOf = (kind) => anim.stalls.find((s) => s && s.kind === kind && s.hawker);
+  anim.cook = (kind, secs = 12) => { const s = stallOf(kind); if (s) s.cook = Math.max(s.cook, secs); };
+  anim.stallFront = (kind) => {
+    const s = stallOf(kind);
+    if (!s) return null;
+    const v = new THREE.Vector3(0.2, 0, 1.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), s.group.rotation.y).add(s.group.position);
+    return { x: v.x, z: v.z, look: s.look };
+  };
+  anim.hawkerAway = (kind, away) => { const s = stallOf(kind); if (s) s.hawker.visible = !away; };
   anim.update = (t, dt, minute) => {
     anim.fans.forEach((f, i) => (f.rotation.y += dt * (5 + i * 0.3) * anim.fanSpeed));
     anim.steams.forEach((s) => { const u = (t * 0.4 + s.userData.ph) % 1; s.position.set(s.userData.x + Math.sin(u * 6) * 0.08, s.userData.y0 + u * 1.2, 0); s.scale.setScalar(0.5 + u * 1.2); s.material.opacity = 0.6 * (1 - u); });
     if (anim.signFrame.visible) anim.bulbs.forEach((b, k) => b.material.color.set((Math.floor(t * 3) + k) % 2 ? "#fff3a8" : "#e9a10f"));
     anim.tail.rotation.z = 0.9 + Math.sin(t * 3) * 0.3;
     anim.bird.position.y = -0.15 + Math.abs(Math.sin(t * 4)) * 0.05;
-    anim.stalls.forEach((s, i) => { if (s?.hawker) s.hawker.userData.body.rotation.z = Math.sin(t * 3 + i) * 0.06; });
+    anim.stalls.forEach((s, i) => {
+      if (!s?.hawker) return;
+      const ud = s.hawker.userData;
+      ud.body.rotation.z = Math.sin(t * 3 + i) * 0.06;
+      if (s.cook > 0) { // cooking an order: tossing the wok / chopping, with extra steam
+        s.cook -= dt;
+        ud.arms[0].rotation.x = -1.1 + Math.sin(t * 11 + i) * 0.45;
+        ud.arms[1].rotation.x = -0.9 + Math.cos(t * 11 + i) * 0.35;
+        s.steams.forEach((sm) => sm.scale.multiplyScalar(1.5));
+        if (s.cook <= 0) ud.arms.forEach((a) => (a.rotation.x = 0));
+      }
+    });
     if (minute != null) anim.clockHand.rotation.y = -((minute / 60) % 12) / 12 * Math.PI * 2;
   };
   return anim;

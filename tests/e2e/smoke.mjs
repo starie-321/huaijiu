@@ -58,17 +58,14 @@ try {
     await page.click(`.ticket[data-id="${o.id}"]`);
     const d = parseLingo(o.text);
     for (const k of ["base", "milk", "sugar", "temp"]) {
-      const sel = `#brew .chips[data-k=${k}] .chip[data-v=${d[k]}]`;
-      if (await page.$(sel)) await page.click(sel);
+      const sel = `#brew .opt[data-k=${k}][data-v=${d[k]}]`;
+      if (!(await page.$(sel))) continue; // Milo and Yuan Yang skip the milk step
+      await page.click(sel);
+      await page.waitForFunction(() => !document.getElementById("brew").classList.contains("busy"), null, { timeout: 5000 });
     }
-    const band = 0.55 + ((o.id * 13) % 17) / 100;
-    const box = await (await page.$("#btn-pour")).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(band * 1600);
-    await page.mouse.up();
-    await page.waitForFunction(() => window.__hjk.fx.includes("served_ok"), null, { timeout: 3000 });
-    check(true, `served "${o.text}" through the brew panel`);
+    await page.click('#brew [data-do="serve"]');
+    await page.waitForFunction(() => window.__hjk.fx.includes("served_ok"), null, { timeout: 5000 });
+    check(true, `served "${o.text}" at the prep station`);
     check(errors.length === 0, "no page errors " + JSON.stringify(errors));
     await page.close();
   }

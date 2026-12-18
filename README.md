@@ -11,13 +11,16 @@ There are no model, texture or audio files: everything is built in code.
 **New here? See [QUICKSTART.md](QUICKSTART.md)**: double-click `start.bat` (Windows) or run `./start.sh` (Mac/Linux).
 
 ## How to play
-- **Day (6am–6pm):** orders appear as tickets across the top. Click a ticket, pick the drink
-  (base, milk, sugar, hot/iced) in the **Drinks counter**, then **hold Pour** and let go inside the green band.
-  Food buttons light up when someone orders kaya toast or eggs: start it, then serve near the marker.
+- **Day (6am–6pm, about 13 real minutes):** orders appear as tickets across the top. Click a ticket and the
+  **Prep station** on the right switches to it. Build a drink step by step (base, milk, sugar, hot or iced) and
+  watch it fill the cup, then **Serve**. Kaya toast browns on the grill (take it off when golden), soft-boiled
+  eggs cook on a timer ring (take them out when it turns green).
+- Ah Boy (and any waiters you hire) carry each order to the table, and the customer reacts when it arrives.
+- Customers also order dishes from the hawker stalls. The hawker cooks and walks the plate over, and you take a cut.
 - Wrong drinks or slow service drain patience. Angry customers hurt your reputation.
-- Dirty tables block seating. Click one (or press **C**) to clear it yourself, or hire helpers.
+- Dirty tables block seating. Click one (or press **C**) to clear it yourself, or hire waiters.
 - **After closing:** the ledger shows takings, wages, fines and spoilage. Use the tabs to buy stock,
-  set prices, buy upgrades, hire or let go of helpers, and choose the hawker stalls that rent space.
+  set prices, buy upgrades, hire or let go of waiters, and choose the hawker stalls that rent space.
 - Short on cash? The Ah Long lends $10 at a time, at 10% interest. There is no game over.
 - Reach 5 stars to win **Kopitiam of the Year**.
 - The game saves itself in the browser as you play. Reloading resumes where you left off (paused, if mid-day).
@@ -35,12 +38,17 @@ The cheat-sheet opens automatically on days 1–3 (press **L** any time).
 ### Controls
 | Key | Action |
 |---|---|
-| Space | hold to pour |
+| 1–4 | choose an option at the prep station |
+| Enter | serve |
+| Backspace | pour away / bin it |
+| D / T / E / K | drinks / toast / eggs / mooncake station |
+| M | mute |
 | L | lingo cheat-sheet |
 | C | clear a dirty table |
 | P / Esc | pause |
-| M | mute |
-| Mouse drag / wheel | orbit / zoom the camera |
+| Mouse drag | turn the view (the shop always fits the screen) |
+
+Mute and volume are under **Sound** in the HUD.
 
 ## Run locally
 ```bash

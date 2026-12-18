@@ -207,3 +207,21 @@ def test_drink_goes_to_a_matching_order_when_target_differs():
     # no match anywhere: still a wrong serve
     r = g.act({"type": "serve", "order_id": 900, "drink": parse_lingo("Milo").to_dict(), "quality": 1.0})
     assert r["error"] == "wrong_item"
+
+
+def test_served_ok_carries_delivery_details():
+    # the 3D runner needs the table, item and score to carry the right thing and show a reaction
+    g = Game(seed=3)
+    g.act({"type": "start_day"})
+    for _ in range(2000):
+        s = g.step(0.5)
+        if s["orders"]:
+            break
+    o = s["orders"][0]
+    assert ("drink" in o and "food" in o) and (o["drink"] is not None) == (o["item"] == "drink")
+    r = g.act({"type": "serve", "order_id": o["id"], **bot_item(o), "quality": 1.0})
+    f = next(x for x in r["snapshot"]["fx"] if x["type"] == "served_ok")
+    assert f["kind"] == o["item"] and f["table"] is not None and 0 <= f["score"] <= 1
+    assert f["item"] == (o["drink"]["base"] if o["drink"] else o["food"])
+    c = next(c for c in r["snapshot"]["customers"] if c["id"] == o["customer_id"])
+    assert "dish" in c and "dish_pending" in c

@@ -22,6 +22,8 @@ try {
     check(box.brew.right <= box.vw + 1 && box.brew.bottom <= box.vh + 1, `${w}: brew panel inside viewport`);
     check(box.rail.right <= box.vw + 1, `${w}: rail inside viewport`);
     check(box.cheat.width > 0, `${w}: cheat-sheet shown on day 1`);
+    check(box.cheat.bottom <= box.vh + 1, `${w}: cheat-sheet fits without scrolling`);
+    check(box.rail.right <= box.brew.left && box.rail.left >= box.hud.right, `${w}: rail sits between the HUD and the prep station`);
     // keyboard: Tab reaches a ticket and a chip with visible focus
     await page.keyboard.press("l");
     const cheatHidden = await page.evaluate(() => document.getElementById("cheat").hidden);
