@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huai Jiu Kopitiam visual mockup</title>
+<meta name="claude:search" content="Visual mockup of a 3D cartoon kopitiam management game. Shows a vintage Singapore coffee shop with marble tables, ceiling fans, hawker stalls and chunky cartoon customers, with an HTML game interface of order tickets, a drink brewing panel and a day ledger. Viewers can rotate the scene, change time of day and preview event decorations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--kopi:#3b2416;--mint:#8fd3bd;--red:#d7322b;--paper:#fff6df;--green:#1f6b4f;--ink:#2a1a10}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3c98b;font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink)}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+h1,h2,.lil{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;margin:0}
+.panel{background:var(--paper);border:3px solid var(--kopi);border-radius:14px;box-shadow:0 5px 0 var(--kopi)}
+#hud{position:absolute;top:14px;left:14px;padding:10px 14px;display:grid;gap:2px;min-width:200px}
+#hud .time{font-family:"Lilita One";font-size:34px;line-height:1;color:var(--red)}
+#hud .row{display:flex;justify-content:space-between;gap:12px;font-weight:800}
+.stars{color:#e9a10f;letter-spacing:2px}
+#badge{margin-top:6px;background:var(--green);color:#fff;border-radius:8px;padding:3px 8px;font-weight:800;font-size:14px;text-align:center}
+#rail{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:8px 12px 12px;background:var(--kopi);border-radius:0 0 14px 14px;max-width:calc(100vw - 480px)}
+.ticket{background:var(--paper);width:150px;padding:8px 10px 10px;border-radius:4px;transform:rotate(var(--r));box-shadow:0 3px 0 #0004;cursor:pointer}
+.ticket .who{font-size:13px;color:#8a6a4a;font-weight:800}
+.ticket .ord{font-family:"Lilita One";font-size:18px;line-height:1.1;margin:2px 0 6px}
+.pat{height:7px;background:#e6d6b5;border-radius:4px;overflow:hidden}.pat i{display:block;height:100%;background:var(--g)}
+#brew{position:absolute;right:14px;bottom:14px;width:300px;padding:10px 12px}
+#brew h2{font-size:24px;color:var(--kopi)}
+#brew .tgt{font-weight:800;color:var(--red);margin-bottom:6px}
+.step{margin:6px 0}.step b{font-size:13px;color:#8a6a4a}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.chip{border:2px solid var(--kopi);background:#fff;border-radius:999px;padding:3px 9px;font:800 13px Nunito;cursor:pointer;min-height:30px}
+.chip.on{background:var(--kopi);color:var(--paper)}
+.pour{position:relative;height:22px;border:2px solid var(--kopi);border-radius:8px;background:#fff;margin:8px 0;overflow:hidden}
+.pour i{position:absolute;inset:0 38% 0 0;background:linear-gradient(90deg,#7a4a2a,#b07a4a)}
+.pour s{position:absolute;left:58%;width:10%;top:0;bottom:0;background:#1f6b4f55;border-left:2px dashed var(--green);border-right:2px dashed var(--green)}
+.btn{font:400 20px "Lilita One";background:var(--red);color:#fff;border:3px solid var(--kopi);border-radius:12px;padding:6px 14px;cursor:pointer;box-shadow:0 4px 0 var(--kopi);width:100%}
+#bubble{position:absolute;padding:8px 12px;max-width:220px;font-weight:800;transform:translate(-50%,-100%)}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-14px;border:10px solid transparent;border-top-color:var(--kopi)}
+#bubble small{display:block;color:#8a6a4a;font-size:12px}
+#tools{position:absolute;left:14px;bottom:14px;padding:10px 12px;display:grid;gap:8px;width:300px}
+#tools label{font-weight:800;font-size:13px;color:#8a6a4a}
+#tools input{width:100%}
+#ledger{position:absolute;inset:0;display:none;place-items:center;background:#3b241699}
+#ledger.show{display:grid}
+#ledger .panel{width:min(620px,94vw);padding:18px 22px;background:var(--paper) repeating-linear-gradient(#0000 0 27px,#d9c7a3 27px 28px)}
+#ledger h2{font-size:36px;color:var(--red)}
+.lrow{display:flex;justify-content:space-between;font-weight:800;padding:2px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:12px 0}
+.cols h3{margin:0 0 4px;font:400 18px "Lilita One";color:var(--green)}
+.up{display:flex;justify-content:space-between;background:#fff;border:2px solid var(--kopi);border-radius:8px;padding:4px 8px;margin:4px 0;font-weight:800;font-size:14px}
+@media(max-width:900px){#rail{display:none}#tools{display:none}}
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="hud" class="panel">
+    <div class="time" id="clock">7:42 AM</div>
+    <div class="row"><span>Day 3 · Tue</span><span class="stars">★★★☆☆</span></div>
+    <div class="row"><span>Cash box</span><span>$12.40</span></div>
+    <div id="badge">Today: normal day</div>
+  </div>
+  <div id="rail"></div>
+  <div id="bubble" class="panel"><small>Uncle Lim</small>Towkay! The usual ah — kopi-O kosong!</div>
+  <div id="brew" class="panel">
+    <h2>Drinks counter</h2>
+    <div class="tgt">Order: Kopi-C siew dai peng</div>
+    <div class="step"><b>Base</b><div class="chips" data-g="b"><button class="chip on">Kopi</button><button class="chip">Teh</button><button class="chip">Milo</button><button class="chip">Yuan Yang</button></div></div>
+    <div class="step"><b>Milk</b><div class="chips" data-g="m"><button class="chip">Condensed</button><button class="chip">-O (none)</button><button class="chip on">-C (evap)</button></div></div>
+    <div class="step"><b>Sugar</b><div class="chips" data-g="s"><button class="chip">Normal</button><button class="chip on">Siew dai</button><button class="chip">Ga dai</button><button class="chip">Kosong</button></div></div>
+    <div class="step"><b>Temp</b><div class="chips" data-g="t"><button class="chip">Hot</button><button class="chip on">Peng (iced)</button></div></div>
+    <div class="pour"><i></i><s></s></div>
+    <button class="btn" id="openLedger">Hold to pour</button>
+  </div>
+  <div id="tools" class="panel">
+    <div class="lil" style="font-size:18px">Mockup controls</div>
+    <div><label for="tod">Time of day</label><input id="tod" type="range" min="6" max="18" step="0.1" value="7.7"></div>
+    <div class="chips" id="ev"><button class="chip on" data-e="none">Normal</button><button class="chip" data-e="rain">Rainstorm</button><button class="chip" data-e="cny">Chinese New Year</button></div>
+    <button class="chip" id="showLedger">Show end-of-day ledger</button>
+    <label>Drag to rotate · scroll to zoom</label>
+  </div>
+  <div id="ledger"><div class="panel">
+    <h2>Day 3 ledger</h2>
+    <div class="cols">
+      <div><h3>Takings</h3>
+        <div class="lrow"><span>Drinks sold (84)</span><span>$50.40</span></div>
+        <div class="lrow"><span>Toast &amp; eggs (31)</span><span>$18.60</span></div>
+        <div class="lrow"><span>Stall rent</span><span>$9.00</span></div>
+        <div class="lrow"><span>Tips</span><span>$3.20</span></div>
+        <div class="lrow" style="color:var(--red)"><span>Helper wages</span><span>−$6.00</span></div>
+        <div class="lrow" style="border-top:2px solid var(--kopi)"><span>Profit</span><span>$75.20</span></div>
+      </div>
+      <div><h3>Buy stock</h3>
+        <div class="up"><span>Coffee powder</span><span>$4.00</span></div>
+        <div class="up"><span>Condensed milk ×6</span><span>$3.00</span></div>
+        <div class="up"><span>Ice block</span><span>$1.50</span></div>
+        <h3 style="margin-top:8px">Upgrades</h3>
+        <div class="up"><span>Second kettle</span><span>$40</span></div>
+        <div class="up"><span>Rediffusion radio</span><span>$25</span></div>
+      </div>
+    </div>
+    <div class="lrow" style="color:var(--green)"><span>Tomorrow: Rainstorm forecast — expect a crowd!</span></div>
+    <button class="btn" id="closeLedger" style="margin-top:10px">Open shop tomorrow</button>
+  </div></div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+// ---------- UI ----------
+const tickets=[
+  {who:'Auntie Mei',ord:'Teh si kosong',p:80,r:-2},
+  {who:'Office guy',ord:'Kopi-C siew dai peng',p:45,r:1.5},
+  {who:'Ah Boy',ord:'Milo dinosaur',p:20,r:-1},
+  {who:'Table 4',ord:'Kaya toast set',p:65,r:2}];
+document.getElementById('rail').innerHTML=tickets.map(t=>`<div class="ticket" style="--r:${t.r}deg"><div class="who">${t.who}</div><div class="ord">${t.ord}</div><div class="pat"><i style="width:${t.p}%;--g:${t.p>50?'#3a9b6b':t.p>30?'#e9a10f':'#d7322b'}"></i></div></div>`).join('');
+document.querySelectorAll('#brew .chips').forEach(g=>g.addEventListener('click',e=>{if(!e.target.classList.contains('chip'))return;g.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));e.target.classList.add('on')}));
+const led=document.getElementById('ledger');
+document.getElementById('showLedger').onclick=()=>led.classList.add('show');
+document.getElementById('closeLedger').onclick=()=>led.classList.remove('show');
+
+// ---------- renderer ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#f3c98b');
+const aspect=innerWidth/innerHeight,V=8.5;
+const cam=new THREE.OrthographicCamera(-V*aspect,V*aspect,V,-V,0.1,200);
+cam.position.set(17,12.5,17);
+const controls=new OrbitControls(cam,renderer.domElement);
+controls.target.set(-0.3,0.9,0.6);controls.enableDamping=true;controls.enablePan=false;
+controls.minZoom=0.7;controls.maxZoom=2.2;controls.maxPolarAngle=1.25;controls.minPolarAngle=0.5;
+controls.minAzimuthAngle=0.1;controls.maxAzimuthAngle=1.45;
+cam.zoom=1.3;cam.updateProjectionMatrix();
+
+// toon gradient
+const gm=new THREE.DataTexture(new Uint8Array([90,90,90,255,170,170,170,255,255,255,255,255]),3,1);
+gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
+const mats={};
+const M=c=>mats[c]||(mats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:gm}));
+const OUT=new THREE.MeshBasicMaterial({color:'#2a1a10',side:THREE.BackSide});
+function mesh(geo,color,{out=0.04,shadow=true}={}){
+  const m=new THREE.Mesh(geo,M(color));m.castShadow=shadow;m.receiveShadow=true;
+  if(out){const o=new THREE.Mesh(geo,OUT);o.scale.setScalar(1+out);m.add(o)}
+  return m}
+const at=(o,x,y,z)=>(o.position.set(x,y,z),o);
+const box=(w,h,d,c,opt)=>mesh(new THREE.BoxGeometry(w,h,d),c,opt);
+const cyl=(rt,rb,h,c,opt,s=20)=>mesh(new THREE.CylinderGeometry(rt,rb,h,s),c,opt);
+const sph=(r,c,opt)=>mesh(new THREE.SphereGeometry(r,20,14),c,opt);
+const cap=(r,l,c,opt)=>mesh(new THREE.CapsuleGeometry(r,l,6,12),c,opt);
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+
+// ---------- lights ----------
+const hemi=new THREE.HemisphereLight('#fff4dc','#b48a5a',1.4);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#ffe2b0',2.2);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-0.0008;
+scene.add(sun,sun.target);
+
+// ---------- building ----------
+const floorTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#e9dcc4';g.fillRect(0,0,w,h);
+  const cols=['#b9a184','#8e7a64','#d26b4f','#6f8f7b','#fff'];
+  for(let i=0;i<5000;i++){g.fillStyle=cols[i%5];g.globalAlpha=.55;const s=1+Math.random()*3;g.fillRect(Math.random()*w,Math.random()*h,s,s)}
+  g.globalAlpha=1;g.strokeStyle='#c9b89a';g.lineWidth=3;for(let i=0;i<=w;i+=128){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(3,3);
+const floor=new THREE.Mesh(new THREE.BoxGeometry(14,0.3,12),new THREE.MeshToonMaterial({map:floorTex,gradientMap:gm}));
+floor.receiveShadow=true;at(floor,0,-0.15,1);scene.add(floor);
+// five-foot way kerb
+scene.add(at(box(14.2,0.2,0.6,'#9c9284',{out:0}),0,-0.2,7.2));
+
+const tileTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#f4efe3';g.fillRect(0,0,w,h);const s=32;
+  for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s){g.fillStyle=((x+y)/s)%2?'#2f8a66':'#f4efe3';g.fillRect(x+1,y+1,s-2,s-2)}});
+tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;
+function wall(len,rotY,x,z){
+  const g=new THREE.Group();
+  const upper=box(len,2.6,0.25,'#8fd3bd',{out:0});at(upper,0,2.9,0);
+  const t=tileTex.clone();t.needsUpdate=true;t.repeat.set(len/1.2,1);
+  const lower=new THREE.Mesh(new THREE.BoxGeometry(len,1.6,0.27),new THREE.MeshToonMaterial({map:t,gradientMap:gm}));lower.receiveShadow=true;at(lower,0,0.8,0);
+  const trim=box(len,0.12,0.34,'#7a4a2a',{out:0});at(trim,0,1.62,0);
+  g.add(upper,lower,trim);g.rotation.y=rotY;at(g,x,0,z);scene.add(g);return g}
+wall(14,0,0,-5);wall(12,Math.PI/2,-7,1);
+// pillars
+for(const [x,z] of [[-7,7],[7,-5],[2,-5]]) scene.add(at(box(0.6,4.2,0.6,'#f4efe3',{out:.03}),x,2.1,z));
+// beams
+// (beams removed for a clear view)
+
+// signboard
+const signTex=canvasTex(1024,200,(g,w,h)=>{g.fillStyle='#fff6df';g.fillRect(0,0,w,h);g.strokeStyle='#d7322b';g.lineWidth=12;g.strokeRect(8,8,w-16,h-16);
+  g.fillStyle='#d7322b';g.textAlign='center';g.font='bold 92px "WenQuanYi Zen Hei","Noto Sans SC",sans-serif';g.fillText('懷舊咖啡店',w/2,105);
+  g.fillStyle='#1f6b4f';g.font='bold 46px "Lilita One",sans-serif';g.fillText('HUAI JIU KOPITIAM · EST. 1968',w/2,170)});
+const sign=new THREE.Mesh(new THREE.BoxGeometry(6,1.2,0.12),[M('#7a4a2a'),M('#7a4a2a'),M('#7a4a2a'),M('#7a4a2a'),new THREE.MeshToonMaterial({map:signTex,gradientMap:gm}),M('#7a4a2a')]);
+at(sign,-1.6,3.55,-4.8);scene.add(sign);
+// wall clock & calendar
+const clock=cyl(0.35,0.35,0.08,'#fff6df');clock.rotation.x=Math.PI/2;at(clock,3.6,3.4,-4.82);scene.add(clock);
+const hand=box(0.04,0.26,0.02,'#2a1a10',{out:0});at(hand,0,0.05,0);hand.geometry.translate(0,0.11,0);
+const handPivot=new THREE.Group();handPivot.rotation.x=-Math.PI/2;handPivot.add(hand);clock.add(handPivot);
+const calTex=canvasTex(128,180,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#d7322b';g.fillRect(0,0,w,50);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('DEC',w/2,36);g.fillStyle='#d7322b';g.font='bold 90px sans-serif';g.fillText('18',w/2,140)});
+const cal=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.7),new THREE.MeshBasicMaterial({map:calTex}));cal.rotation.y=Math.PI/2;at(cal,-6.85,2.9,-1);scene.add(cal);
+
+// ---------- drinks counter (back-left) ----------
+const counter=new THREE.Group();
+counter.add(at(box(4.2,1.1,1,'#8b5a34'),0,0.55,0));
+counter.add(at(box(4.4,0.1,1.15,'#e8e4dc'),0,1.15,0));
+counter.add(at(box(4.2,0.5,0.06,'#2f8a66',{out:0}),0,0.55,0.52));
+// glass display case
+const glass=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.6,0.7),new THREE.MeshToonMaterial({color:'#bfe8f0',transparent:true,opacity:.45,gradientMap:gm}));at(glass,1.3,1.5,0);counter.add(glass);
+for(let i=0;i<4;i++)counter.add(at(box(0.22,0.12,0.22,['#e9a10f','#f0d9a0','#c98b4b','#e9a10f'][i],{out:.06}),0.9+i*0.27,1.27,0));
+// kettles
+for(const x of [-1.6,-1.0]){const k=cyl(0.2,0.26,0.5,'#c7c7c2');at(k,x,1.45,-0.1);const sp=cyl(0.03,0.05,0.4,'#c7c7c2',{out:.1});sp.rotation.z=-1;at(sp,0.28,0.05,0);k.add(sp);k.add(at(cyl(0.08,0.08,0.06,'#2a1a10'),0,0.28,0));counter.add(k)}
+// coffee sock + tins + cups
+counter.add(at(cyl(0.12,0.02,0.3,'#d9c39a',{out:.06}),-0.4,1.6,0));
+for(let i=0;i<5;i++)counter.add(at(cyl(0.09,0.09,0.18,i%2?'#e04a3a':'#2f6fb0',{out:.06}),-0.3+i*0.22,1.29,0.38));
+for(let i=0;i<4;i++)for(let j=0;j<=i%2;j++)counter.add(at(cyl(0.08,0.06,0.12,'#fff',{out:.06}),0.25+i*0.2,1.27+j*0.13,-0.3));
+at(counter,-4.5,0,-3.6);scene.add(counter);
+// back shelf with jars
+const shelf=at(box(4,0.08,0.4,'#7a4a2a'),-4.5,2.3,-4.7);scene.add(shelf);
+for(let i=0;i<8;i++)scene.add(at(cyl(0.14,0.14,0.32,['#e9a10f','#f4efe3','#b5562f','#8fd3bd'][i%4],{out:.06}),-6.1+i*0.45,2.5,-4.7));
+
+// ---------- people ----------
+const SKIN=['#f2c9a0','#d9a77a','#b57f55','#f6d7b8'];
+function person({shirt='#fff',pants='#3a4a6a',skin=SKIN[0],hair='#1a1410',seated=false,bald=false,shorts=false,dress=false,s=1}){
+  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const legY=seated?0.5:0.35;
+  for(const sx of [-0.1,0.1]){
+    const leg=cap(0.08,0.3,shorts?skin:pants);
+    if(seated){leg.rotation.x=Math.PI/2;at(leg,sx,legY,0.22);const shin=cap(0.075,0.25,shorts?skin:pants);at(shin,sx,0.23,0.42);g.add(shin)}else at(leg,sx,legY,0);
+    g.add(leg);
+    if(shorts&&!seated){const sh=box(0.2,0.18,0.22,pants,{out:.05});at(sh,sx,0.55,0);g.add(sh)}
+  }
+  const torso=dress?cyl(0.2,0.33,0.62,shirt):cap(0.22,0.28,shirt);at(torso,0,seated?0.88:0.85,0);body.add(torso);
+  for(const sx of [-1,1]){const arm=cap(0.065,0.3,shirt);arm.rotation.z=sx*0.25;if(seated)arm.rotation.x=-0.7;at(arm,sx*0.27,seated?0.9:0.85,seated?0.1:0);body.add(arm);
+    const hand=sph(0.07,skin);at(hand,sx*0.33,seated?0.78:0.62,seated?0.28:0);body.add(hand)}
+  const head=sph(0.3,skin);at(head,0,1.38,0);body.add(head);
+  if(!bald){const h=mesh(new THREE.SphereGeometry(0.315,20,12,0,Math.PI*2,0,1.35),hair);h.rotation.x=-0.35;at(h,0,1.41,-0.02);body.add(h)}
+  else{for(const sx of [-1,1])body.add(at(sph(0.08,'#d8d8d8',{out:0}),sx*0.27,1.38,-0.05))}
+  for(const sx of [-1,1]){body.add(at(sph(0.04,'#1a1010',{out:0}),sx*0.1,1.4,0.27));body.add(at(sph(0.05,'#f08a7a',{out:0}),sx*0.17,1.3,0.24))}
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.05,0.012,6,12,Math.PI),new THREE.MeshBasicMaterial({color:'#3a1a10'}));mouth.rotation.z=Math.PI;at(mouth,0,1.29,0.29);body.add(mouth);
+  g.scale.setScalar(s);g.userData.body=body;return g}
+
+function chair(){const g=new THREE.Group();
+  g.add(at(box(0.42,0.06,0.42,'#8b5a34'),0,0.45,0));
+  for(const [x,z] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]])g.add(at(box(0.05,0.45,0.05,'#6b4024',{out:0}),x,0.22,z));
+  for(const x of [-.17,.17])g.add(at(box(0.05,0.5,0.05,'#6b4024',{out:0}),x,0.72,-0.18));
+  g.add(at(box(0.42,0.12,0.05,'#8b5a34',{out:.05}),0,0.92,-0.18));return g}
+function cup(c='#7a4a2a'){const g=new THREE.Group();g.add(at(cyl(0.12,0.12,0.02,'#fff',{out:.08}),0,0.01,0));g.add(at(cyl(0.07,0.055,0.12,'#fff',{out:.08}),0,0.08,0));g.add(at(cyl(0.062,0.062,0.01,c,{out:0}),0,0.14,0));return g}
+function table(x,z){const g=new THREE.Group();
+  g.add(at(cyl(0.6,0.6,0.08,'#f1efea'),0,0.78,0));
+  g.add(at(cyl(0.62,0.62,0.04,'#6b4024',{out:0}),0,0.72,0));
+  g.add(at(cyl(0.06,0.08,0.7,'#3a2a1a',{out:0}),0,0.38,0));
+  g.add(at(cyl(0.3,0.34,0.05,'#3a2a1a',{out:0}),0,0.03,0));
+  at(g,x,0,z);scene.add(g);return g}
+function seat(tx,tz,ang,p){const c=chair(),r=0.95;const x=tx+Math.sin(ang)*r,z=tz+Math.cos(ang)*r;at(c,x,0,z);c.rotation.y=ang+Math.PI;scene.add(c);
+  if(p){at(p,x,0.02,z);p.position.y=0;p.rotation.y=ang+Math.PI;scene.add(p)}return c}
+
+const layout=[[-3.2,0.2],[0.4,0.2],[3.8,0.2],[-3.2,3.6],[0.4,3.6],[3.8,3.6]];
+const T=layout.map(([x,z])=>table(x,z));
+const people=[];
+const P=(o)=>{const p=person({...o,seated:true});people.push(p);return p};
+// table 0: two uncles playing chess
+seat(-3.2,0.2,Math.PI/2,P({shirt:'#fff',pants:'#3a3a3a',bald:true,skin:SKIN[1]}));
+seat(-3.2,0.2,-Math.PI/2,P({shirt:'#f4e7c5',pants:'#4a3a2a',hair:'#cfcfcf',skin:SKIN[0]}));
+seat(-3.2,0.2,0);seat(-3.2,0.2,Math.PI);
+const board=box(0.55,0.03,0.55,'#e8c37a',{out:.04});at(board,-3.2,0.84,0.2);scene.add(board);
+for(let i=0;i<12;i++){const pc=cyl(0.04,0.04,0.025,i%2?'#d7322b':'#2a2a2a',{out:0});at(pc,-3.42+(i%4)*0.15,0.87,0.0+Math.floor(i/4)*0.18);scene.add(pc)}
+scene.add(at(cup(),-2.75,0.82,-0.15));scene.add(at(cup('#c98b4b'),-3.65,0.82,0.55));
+// table 1: aunties chatting
+seat(0.4,0.2,0.4,P({shirt:'#e88aa8',pants:'#5a2a4a',dress:true,hair:'#2a1a1a',skin:SKIN[3]}));
+seat(0.4,0.2,-0.9,P({shirt:'#f3c74a',pants:'#5a4a2a',dress:true,hair:'#4a3a3a',skin:SKIN[0]}));
+seat(0.4,0.2,2.2);seat(0.4,0.2,3.6);
+scene.add(at(cup('#d9a36a'),0.55,0.82,0.5));scene.add(at(cup('#d9a36a'),0.1,0.82,0.35));
+// kaya toast plate
+const plate=cyl(0.2,0.2,0.02,'#fff',{out:.06});at(plate,0.5,0.83,-0.05);scene.add(plate);
+for(let i=0;i<2;i++){const tst=box(0.18,0.05,0.12,'#d99a4a',{out:.06});at(tst,0.5,0.87+i*0.05,-0.05);tst.rotation.y=i*0.4;scene.add(tst)}
+// table 2: office worker + newspaper reader
+seat(3.8,0.2,0.9,P({shirt:'#cfe3f5',pants:'#2a2a3a',hair:'#1a1410',skin:SKIN[2]}));
+const reader=P({shirt:'#fff',pants:'#3a4a6a',hair:'#1a1410',skin:SKIN[0]});seat(3.8,0.2,-1.6,reader);
+const paper=box(0.6,0.45,0.02,'#efe9da',{out:.04});at(paper,0,1.05,0.42);reader.add(paper);
+seat(3.8,0.2,2.6);seat(3.8,0.2,4.2);scene.add(at(cup(),3.8,0.82,0.5));
+// table 3 empty dirty
+seat(-3.2,3.6,0.5);seat(-3.2,3.6,2.2);seat(-3.2,3.6,3.9);seat(-3.2,3.6,5.4);
+scene.add(at(cup(),-3.0,0.82,3.4));scene.add(at(cup(),-3.4,0.82,3.8));
+// table 4 students
+seat(0.4,3.6,0,P({shirt:'#fff',pants:'#2b4a8a',shorts:true,hair:'#1a1410',skin:SKIN[1],s:0.85}));
+seat(0.4,3.6,1.6,P({shirt:'#fff',pants:'#2b4a8a',hair:'#1a1410',skin:SKIN[3],s:0.85}));
+seat(0.4,3.6,3.2);seat(0.4,3.6,4.7);
+scene.add(at(cup('#5a3a20'),0.4,0.82,3.9));
+// table 5 trishaw uncle alone
+seat(3.8,3.6,-0.6,P({shirt:'#e9e3d0',pants:'#2a3a2a',shorts:true,bald:true,skin:SKIN[2]}));
+seat(3.8,3.6,1.2);seat(3.8,3.6,2.8);seat(3.8,3.6,4.4);
+scene.add(at(cup(),3.6,0.82,3.4));
+
+// towkay behind counter
+const towkay=person({shirt:'#fff',pants:'#2a3a5a',shorts:true,hair:'#3a3a3a',skin:SKIN[1],s:1.05});
+at(towkay,-4.4,0,-4.35);scene.add(towkay);
+towkay.userData.body.children[2].rotation.x=-1.2;
+// helper with tray
+const helper=person({shirt:'#2f8a66',pants:'#1a1a1a',hair:'#1a1410',skin:SKIN[3]});
+at(helper,-1.4,0,2);helper.rotation.y=0.6;scene.add(helper);
+const tray=cyl(0.25,0.25,0.03,'#b5562f',{out:.05});at(tray,0.33,0.78,0.15);helper.userData.body.add(tray);
+tray.add(at(cup(),0.08,0.02,0));tray.add(at(cup(),-0.1,0.02,0.05));
+
+// ---------- hawker stalls (back right) ----------
+const stallInfo=[['CHICKEN RICE','#d7322b'],['CHAR KWAY TEOW','#1f6b4f'],['POPIAH','#2f6fb0']];
+const steams=[];
+stallInfo.forEach(([name,col],i)=>{
+  const g=new THREE.Group(),x=-0.4+i*2.6;
+  g.add(at(box(2.3,1,0.9,'#f4efe3'),0,0.5,0));
+  g.add(at(box(2.4,0.08,1,'#c7c7c2'),0,1.04,0));
+  g.add(at(box(2.3,0.35,0.06,col,{out:0}),0,0.55,0.46));
+  for(const sx of [-1.1,1.1])g.add(at(box(0.08,1.6,0.08,'#7a4a2a',{out:0}),sx,1.85,0.4));
+  const st=canvasTex(512,110,(c,w,h)=>{c.fillStyle=col;c.fillRect(0,0,w,h);c.fillStyle='#fff6df';c.font='bold 56px "Lilita One",sans-serif';c.textAlign='center';c.fillText(name,w/2,74)});
+  const sb=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.5,0.08),[M(col),M(col),M(col),M(col),new THREE.MeshToonMaterial({map:st,gradientMap:gm}),M(col)]);at(sb,0,2.7,0.4);g.add(sb);
+  // wok / pot
+  const pot=cyl(0.3,0.22,0.25,i===1?'#2a2a2a':'#c7c7c2');at(pot,-0.5,1.2,0);g.add(pot);
+  if(i===0){for(let k=0;k<3;k++){const ch=sph(0.13,'#f3d39a',{out:.06});ch.scale.set(1.4,0.8,1);at(ch,0.3+k*0.18,1.55,-0.3);g.add(ch)}g.add(at(box(0.7,0.04,0.04,'#7a4a2a',{out:0}),0.5,1.7,-0.3))}
+  const hawker=person({shirt:i===1?'#fff':'#f4e7c5',pants:'#3a3a3a',hair:'#1a1410',skin:SKIN[i%3],shorts:i===1});
+  at(hawker,0.2,0,-0.75);g.add(hawker);
+  if(i===1){const towel=box(0.5,0.05,0.12,'#fff',{out:.04});at(towel,0,1.68,0);hawker.userData.body.add(towel)}
+  for(let k=0;k<4;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.6}));s.userData={x:-0.5,y0:1.4,ph:k/4};g.add(s);steams.push(s)}
+  at(g,x,0,-4.2);scene.add(g)});
+
+// ---------- fans ----------
+const fans=[];
+for(const [x,z] of [[-3.2,0.2],[0.4,2],[3.8,0.2],[-3.2,3.6],[3.8,3.6]]){
+  const g=new THREE.Group();g.add(at(cyl(0.03,0.03,0.6,'#3a3a3a',{out:0}),0,0.3,0));
+  const rot=new THREE.Group();rot.add(at(cyl(0.12,0.1,0.12,'#f4efe3'),0,0,0));
+  for(let i=0;i<3;i++){const b=box(1.1,0.02,0.18,'#7a4a2a',{out:.04});b.geometry.translate(0.62,0,0);b.rotation.y=i*Math.PI*2/3;rot.add(b)}
+  g.add(rot);at(g,x,3.9,z);scene.add(g);fans.push(rot)}
+
+// ---------- bird cage + cat ----------
+const cage=new THREE.Group();
+for(let i=0;i<10;i++){const a=i/10*Math.PI*2;cage.add(at(cyl(0.01,0.01,0.6,'#c99a4a',{out:0},4),Math.cos(a)*0.25,0,Math.sin(a)*0.25))}
+cage.add(at(cyl(0.27,0.27,0.04,'#7a4a2a',{out:0}),0,-0.3,0));cage.add(at(mesh(new THREE.ConeGeometry(0.27,0.25,10),'#c99a4a',{out:0}),0,0.42,0));
+const bird=sph(0.08,'#f3d34a',{out:.08});at(bird,0,-0.15,0);cage.add(bird);
+cage.add(at(cyl(0.01,0.01,0.9,'#3a3a3a',{out:0},4),0,0.95,0));
+at(cage,6.2,2.9,6);scene.add(cage);
+const cat=new THREE.Group();
+const cb=sph(0.2,'#e89a4a');cb.scale.set(1.5,0.9,0.9);cat.add(at(cb,0,0.2,0));
+const chd=sph(0.15,'#e89a4a');cat.add(at(chd,0.3,0.32,0));
+for(const z of [-.07,.07]){const e=mesh(new THREE.ConeGeometry(0.05,0.1,6),'#e89a4a',{out:.06});at(e,0.32,0.47,z);cat.add(e);cat.add(at(sph(0.022,'#1a1010',{out:0}),0.43,0.34,z*0.8))}
+const tail=cap(0.035,0.35,'#e89a4a');tail.rotation.z=0.9;at(tail,-0.38,0.35,0);cat.add(tail);
+at(cat,1.8,0,6);cat.rotation.y=2.4;scene.add(cat);
+
+// ---------- event decor ----------
+const cny=new THREE.Group();scene.add(cny);
+for(let i=0;i<6;i++){const l=new THREE.Group();const b=sph(0.3,'#d7322b');b.scale.set(1,0.85,1);l.add(b);l.add(at(cyl(0.12,0.12,0.08,'#e9a10f',{out:0}),0,0.27,0));l.add(at(cyl(0.12,0.12,0.08,'#e9a10f',{out:0}),0,-0.27,0));
+  for(let t=0;t<5;t++)l.add(at(cyl(0.01,0.01,0.3,'#e9a10f',{out:0},4),(t-2)*0.04,-0.45,0));
+  l.add(at(cyl(0.01,0.01,0.4,'#3a3a3a',{out:0},4),0,0.5,0));at(l,-5+i*2.2,3.6,6.6);l.userData.ph=i;cny.add(l)}
+const coupletTex=canvasTex(80,400,(g,w,h)=>{g.fillStyle='#d7322b';g.fillRect(0,0,w,h);g.fillStyle='#f3c74a';g.font='bold 56px "WenQuanYi Zen Hei",sans-serif';g.textAlign='center';['恭','喜','發','財','!'].forEach((c,i)=>g.fillText(c,w/2,64+i*76))});
+for(const x of [-6.4,-4.8]){const cp=new THREE.Mesh(new THREE.PlaneGeometry(0.4,2),new THREE.MeshBasicMaterial({map:coupletTex}));at(cp,x+2,2.2,-4.84);cny.add(cp)}
+cny.visible=false;
+const rain=new THREE.Group();scene.add(rain);
+const drops=[];const dg=new THREE.BoxGeometry(0.02,0.4,0.02),dm=new THREE.MeshBasicMaterial({color:'#8fb4d9',transparent:true,opacity:.7});
+for(let i=0;i<500;i++){const d=new THREE.Mesh(dg,dm);d.position.set(-9+Math.random()*20,Math.random()*7,7.6+Math.random()*4);d.userData.v=8+Math.random()*4;rain.add(d);drops.push(d)}
+// rain also outside left side? keep front
+rain.visible=false;
+let event='none';
+const badge=document.getElementById('badge');
+document.getElementById('ev').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  document.querySelectorAll('#ev .chip').forEach(c=>c.classList.toggle('on',c===b));
+  event=b.dataset.e;cny.visible=event==='cny';rain.visible=event==='rain';
+  badge.textContent={none:'Today: normal day',rain:'Event: Rainstorm!',cny:'Event: Chinese New Year!'}[event];
+  badge.style.background={none:'#1f6b4f',rain:'#2f6fb0',cny:'#d7322b'}[event];applyTime()};
+
+// ---------- time of day ----------
+const tod=document.getElementById('tod'),clockEl=document.getElementById('clock');
+const bgDawn=new THREE.Color('#f6b77e'),bgNoon=new THREE.Color('#f3d9a4'),bgEve=new THREE.Color('#e9925a'),bgRain=new THREE.Color('#8e9bab');
+function applyTime(){
+  const h=+tod.value,t=(h-6)/12; // 0..1
+  const ang=Math.PI*(0.1+0.8*t);
+  sun.position.set(Math.cos(ang)*-18+6,Math.sin(ang)*20+3,14);sun.target.position.set(0,0,0);
+  const warm=1-Math.sin(Math.PI*t);
+  sun.color.setHSL(0.09,0.9,0.75+0.2*(1-warm));sun.intensity=1.6+1.2*Math.sin(Math.PI*t);
+  const bg=t<0.5?bgDawn.clone().lerp(bgNoon,t*2):bgNoon.clone().lerp(bgEve,(t-0.5)*2);
+  if(event==='rain'){bg.lerp(bgRain,0.7);sun.intensity*=0.45;hemi.intensity=1.1}else hemi.intensity=1.4;
+  scene.background=bg;
+  const hh=Math.floor(h),mm=Math.floor((h-hh)*60);clockEl.textContent=`${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
+  handPivot.rotation.y=-(h%12)/12*Math.PI*2}
+tod.oninput=applyTime;applyTime();
+
+// ---------- bubble anchored to Uncle ----------
+const bubble=document.getElementById('bubble');const v3=new THREE.Vector3();
+function placeBubble(){people[0].getWorldPosition(v3);v3.y+=2;v3.project(cam);
+  bubble.style.left=((v3.x+1)/2*innerWidth)+'px';bubble.style.top=((1-v3.y)/2*innerHeight)+'px'}
+
+// ---------- loop ----------
+const clk=new THREE.Clock();
+function loop(){const dt=Math.min(clk.getDelta(),0.05),t=clk.elapsedTime;
+  fans.forEach((f,i)=>f.rotation.y+=dt*(5+i*0.3));
+  people.forEach((p,i)=>{p.userData.body.position.y=Math.sin(t*2+i)*0.015;p.userData.body.rotation.z=Math.sin(t*1.3+i*2)*0.04});
+  steams.forEach(s=>{const u=(t*0.4+s.userData.ph)%1;s.position.set(s.userData.x+Math.sin(u*6)*0.08,s.userData.y0+u*1.2,0);s.scale.setScalar(0.5+u*1.2);s.material.opacity=0.6*(1-u)});
+  tail.rotation.z=0.9+Math.sin(t*3)*0.3;bird.position.y=-0.15+Math.abs(Math.sin(t*4))*0.05;
+  helper.position.x=-1.4+Math.sin(t*0.5)*0.6;helper.userData.body.position.y=Math.abs(Math.sin(t*6))*0.04;
+  cny.children.forEach(l=>{if(l.userData.ph!==undefined)l.rotation.z=Math.sin(t*1.5+l.userData.ph)*0.12});
+  if(rain.visible)drops.forEach(d=>{d.position.y-=d.userData.v*dt;if(d.position.y<0)d.position.y=7});
+  controls.update();renderer.render(scene,cam);placeBubble();requestAnimationFrame(loop)}
+loop();
+addEventListener('resize',()=>{const a=innerWidth/innerHeight;cam.left=-V*a;cam.right=V*a;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.__ready=true;
+</script>
+</body>
+</html>
