@@ -9,6 +9,9 @@ from .economy import Economy, STOCK_COST
 from .menu import DEFAULT_PRICES
 from .menu import FOODS, Drink, drink_from_dict, ingredients, item_text
 from .staff import Staff, TOWKAY_CLEAR_SECONDS
+from .regulars import RegularBook, BY_ID as REGULAR_BY_ID
+from .clock import LAST_ARRIVAL
+from .menu import parse_lingo
 
 SAVE_VERSION = 1
 SAVE_KEYS = ("version", "seed", "day", "money", "stock", "prices", "reputation", "loan", "helpers")
@@ -26,6 +29,7 @@ class Game:
         self.econ = Economy()
         self.staff = Staff(helpers=1)
         self.n_tables = 6
+        self.regulars = RegularBook()
         self.paused = False
         self.ledger = None
         self._fx: list[dict] = []
@@ -38,6 +42,7 @@ class Game:
         self.shop = Shop(self.rng, n_tables=self.n_tables)
         self.towkay_busy = 0.0
         self.towkay_table = None
+        self.reg_schedule = self.regulars.due_today(self.day, self.rng)
         for h in self.staff.helpers:
             h.update(state="idle", table=None, timer=0.0)
 
@@ -52,6 +57,7 @@ class Game:
                         self._fx.append({"type": "table_cleared", "table": self.towkay_table, "by": "towkay"})
                     self.towkay_table = None
             gm = self.clock.advance(dt)
+            self._spawn_regulars()
             fx = self.shop.update(gm, self.clock.minute, self.econ.reputation, self.econ.can_make)
             fx += self.staff.update(gm, self.shop)
             self._absorb(fx)
@@ -59,12 +65,25 @@ class Game:
                 self._close()
         return self.snapshot()
 
+    def _spawn_regulars(self):
+        while self.reg_schedule and self.reg_schedule[0][0] <= self.clock.minute:
+            _, rid = self.reg_schedule.pop(0)
+            if self.clock.minute >= LAST_ARRIVAL:
+                continue
+            r = REGULAR_BY_ID[rid]
+            self.shop.spawn_regular(rid, r["kind"], r["name"], parse_lingo(r["order"]),
+                                    self.regulars.order_text(rid),
+                                    self.regulars.greeting(rid, self.day, self.rng))
+
     def _absorb(self, fx: list):
         for f in fx:
             if f["type"] == "customer_left_happy":
                 self.econ.record_customer(f["satisfaction"])
             elif f["type"] == "customer_left_angry":
                 self.econ.record_angry()
+                if f.get("regular"):
+                    self._fx.append({"type": "say", "customer_id": f["id"],
+                                     "text": self.regulars.line(f["regular"], "angry", self.rng)})
         self._fx += fx
 
     def _close(self):
@@ -132,6 +151,10 @@ class Game:
             self._fx.append({"type": "served_wrong", "customer_id": c.id, "order_id": order.id,
                              "wanted": item_text(order.item)})
             return "wrong_item"
+        if c.regular and item == c.fixed_order:
+            self.regulars.record(c.regular, True)
+            self._fx.append({"type": "say", "customer_id": c.id, "name": c.name,
+                             "text": self.regulars.line(c.regular, "happy", self.rng)})
         cents = self.econ.charge(item, c.scores[-1])
         self._fx.append({"type": "served_ok", "customer_id": c.id, "order_id": order.id,
                          "cents": cents})
@@ -208,7 +231,8 @@ class Game:
         return {"version": SAVE_VERSION, "seed": self.seed, "day": self.day,
                 "money": self.econ.money, "stock": dict(self.econ.stock),
                 "prices": dict(self.econ.prices), "reputation": self.econ.reputation,
-                "loan": self.econ.loan, "helpers": self.staff.count}
+                "loan": self.econ.loan, "helpers": self.staff.count,
+                "regulars": self.regulars.to_dict()}
 
     @classmethod
     def from_save(cls, d) -> "Game":
@@ -225,5 +249,6 @@ class Game:
         g.econ.reputation = float(d["reputation"])
         g.econ.loan = int(d["loan"])
         g.staff = Staff(helpers=int(d["helpers"]))
+        g.regulars = RegularBook(d.get("regulars") or {})
         g._new_day_state()
         return g

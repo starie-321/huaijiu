@@ -99,7 +99,16 @@ const LOOKS = {
   student: [{ shirt: "#fff", pants: "#2b4a8a", shorts: true, s: 0.85 }, { shirt: "#fff", pants: "#2b4a8a", s: 0.85 }, { shirt: "#fff", pants: "#6a2a2a", s: 0.85, dress: true }],
   trishaw: [{ shirt: "#e9e3d0", pants: "#2a3a2a", shorts: true, bald: true }, { shirt: "#d0c090", pants: "#3a3a2a", shorts: true, hat: "#e8d090" }],
 };
-export const REGULAR_LOOKS = {};
+export const REGULAR_LOOKS = {
+  uncle_lim: { shirt: "#fff", pants: "#3a3a3a", bald: true, shorts: true, skin: SKIN[1], glasses: true },
+  auntie_mei: { shirt: "#e05a7a", pants: "#4a2a3a", dress: true, hair: "#2a1a1a", skin: SKIN[3] },
+  ah_boy: { shirt: "#fff", pants: "#2b4a8a", shorts: true, s: 0.82, skin: SKIN[1] },
+  mr_tan: { shirt: "#bcd8f0", pants: "#1a1a2a", glasses: true, skin: SKIN[0] },
+  madam_rose: { shirt: "#a050a0", pants: "#3a1a3a", dress: true, hair: "#7a5a3a", skin: SKIN[3], hat: "#f0e0b0" },
+  ah_seng: { shirt: "#d0c090", pants: "#3a3a2a", shorts: true, hat: "#e8d090", skin: SKIN[2] },
+  uncle_kumar: { shirt: "#f0f0e8", pants: "#5a4a3a", hair: "#e0e0e0", skin: SKIN[2], glasses: true },
+  siti: { shirt: "#60b0a0", pants: "#2a4a4a", dress: true, hair: "#1a1010", skin: SKIN[1] },
+};
 
 export function personFor(c) {
   if (c.regular && REGULAR_LOOKS[c.regular]) return person(REGULAR_LOOKS[c.regular]);

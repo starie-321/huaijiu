@@ -53,6 +53,7 @@ class Customer:
     regular: str | None = None
     order_text: str | None = None
     fixed_order: object = None
+    greeting: str | None = None
 
     @property
     def satisfaction(self) -> float:
@@ -125,6 +126,15 @@ class Shop:
         self.queue.append(pid)
         return pid
 
+    def spawn_regular(self, rid: str, kind: str, name: str, item, text: str, greeting: str) -> int | None:
+        pid = self.spawn_party(kind, 1, [name])
+        if pid is None:
+            return None
+        c = self.customers[self.parties[pid][0]]
+        c.regular, c.fixed_order, c.order_text, c.greeting = rid, item, text, greeting
+        c.patience_min *= 1.3  # regulars are a bit more forgiving
+        return pid
+
     def _members(self, pid):
         return [self.customers[c] for c in self.parties.get(pid, []) if c in self.customers]
 
@@ -175,10 +185,12 @@ class Shop:
             self._leave(c, "angry")
             return
         for i, item in enumerate(items):
-            o = Order(self._id(), c.id, item, self.minute,
-                      c.order_text if i == 0 and c.order_text else None)
+            text = c.order_text if i == 0 and c.order_text and item == c.fixed_order else None
+            o = Order(self._id(), c.id, item, self.minute, text)
             self.orders[o.id] = o
             self._fx.append({"type": "order_placed", "id": o.id, "customer_id": c.id})
+        if c.greeting:
+            self._fx.append({"type": "say", "customer_id": c.id, "name": c.name, "text": c.greeting})
 
     def _leave(self, c: Customer, mood: str):
         c.state, c.mood, c.timer = "leaving", mood, WALK_MIN
