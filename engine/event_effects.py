@@ -131,6 +131,11 @@ class EventRunner:
 
     def describe(self) -> dict | None:
         d = describe(self.id)
-        if d and self.id == "outage":
+        if not d:
+            return d
+        if self.id == "outage":
             d["fans_off"] = d["dim"] = self.outage_active()
+        s = self.s
+        d["visitor"] = ("inspector" if s.get("started") and not s.get("done") else
+                        "reporter" if s.get("arrived") and not s.get("done") else None)
         return d

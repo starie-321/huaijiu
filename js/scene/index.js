@@ -5,6 +5,7 @@ import { on } from "../bus.js";
 import { buildShop } from "./shop.js";
 import { World } from "./world.js";
 import { createLighting } from "./lighting.js";
+import { createEvents } from "./events.js";
 
 const container = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -66,6 +67,7 @@ export function anchor(customerId) {
   return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
 }
 export function addExtra(obj) { extras.push(obj); }
+addExtra(createEvents(scene, world));
 export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, addExtra,
   debugCounts: () => ({ customers: world.customers.size, helpers: world.helpers.length, tables: world.tables.length }) };
 if (window.__hjk) window.__hjk.scene = sceneApi;

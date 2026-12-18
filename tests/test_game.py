@@ -131,3 +131,10 @@ def test_borrow_and_buy_in_ledger():
     assert g.act({"type": "buy_stock", "item": "coffee", "qty": 5})["ok"]
     assert g.act({"type": "set_price", "key": "kopi", "cents": 70})["ok"]
     assert g.act({"type": "buy_stock", "item": "coffee", "qty": 10**6})["error"] == "not_enough_money"
+
+
+def test_unknown_forced_event_ignored():
+    s = json.loads(api.new_game(1, "zombies"))
+    assert s["event"] is None or s["event"]["id"] != "zombies"
+    s = json.loads(api.new_game(1, "rain"))
+    assert s["event"]["id"] == "rain"

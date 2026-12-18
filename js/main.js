@@ -88,7 +88,7 @@ export function startGame({ cont }) {
     if (r.ok) snap = r.snapshot;
     else { storage.clearSave(); toast("Old save could not be loaded — starting fresh."); }
   }
-  if (!snap) snap = hjk.engine.newGame(Math.floor(Math.random() * 1e6));
+  if (!snap) snap = hjk.engine.newGame(Number(params.get("seed")) || Math.floor(Math.random() * 1e6), params.get("event") || null);
   $("screen").innerHTML = "";
   publish(snap);
   if (snap.phase === "briefing") saveNow();

@@ -17,7 +17,7 @@ export async function bootEngine(onProgress = () => {}) {
   const api = pyodide.pyimport("engine.api");
   const P = (s) => JSON.parse(s);
   return {
-    newGame: (seed) => P(api.new_game(seed)),
+    newGame: (seed, forceEvent = null) => P(api.new_game(seed, forceEvent)),
     load: (save) => P(api.load(save)),
     save: () => api.save(),
     step: (dt) => P(api.step(dt)),

@@ -108,3 +108,11 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 #settings label{font-weight:800;font-size:13px;color:var(--muted)}
 #settings input[type=range]{width:100%;accent-color:var(--red)}
 #settings .mute{display:flex;gap:6px;align-items:center;color:var(--ink)}
+
+/* calendar */
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
+.cal-day { background: #fff6df; border: 2px solid #c9a46a; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; min-height: 56px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.cal-day.today { border-color: #d7322b; box-shadow: 0 0 0 2px #d7322b55; }
+.cal-ev { color: #fff; border-radius: 6px; padding: 2px 4px; font-size: 11px; line-height: 1.2; }
+.cal-q { font-size: 20px; color: #a08060; font-weight: bold; }
+.cal-none { color: #8a7a60; font-size: 11px; }

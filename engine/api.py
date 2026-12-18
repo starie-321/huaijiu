@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 
 from .game import Game
+from .events import EVENTS
 
 _game: Game | None = None
 
@@ -14,7 +15,7 @@ def _dump(obj) -> str:
 
 def new_game(seed: int, force_event: str | None = None) -> str:
     global _game
-    _game = Game(seed=int(seed), force_event=force_event or None)
+    _game = Game(seed=int(seed), force_event=force_event if force_event in EVENTS else None)
     return _dump(_game.snapshot())
 
 

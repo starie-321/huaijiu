@@ -17,7 +17,7 @@ let failed = false;
 try {
   console.log("case: full fast day");
   {
-    const { page, errors } = await openPage(browser, `${server.url}/?speed=60`);
+    const { page, errors } = await openPage(browser, `${server.url}/?speed=60&event=${process.env.HJK_EVENT || ""}`);
     await page.waitForSelector("#btn-new", { timeout: 120000 });
     await page.click("#btn-new");
     await page.waitForFunction(() => window.__hjk.last?.phase === "briefing", null, { timeout: 30000 });
