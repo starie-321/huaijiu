@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huai Jiu Kopitiam</title>
+<meta name="claude:search" content="A cartoon 3D browser game where you run a vintage Singapore kopitiam as the towkay. Brew kopi and teh from orders in kopitiam lingo, serve kaya toast, keep tables clean, and manage money, stock and upgrades between days, with special event days like Chinese New Year and rainstorms. Restaurant management and cooking-rush game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui">
+  <div id="hud" class="panel" hidden></div>
+  <div id="rail" hidden></div>
+  <div id="brew" class="panel" hidden></div>
+  <div id="bubbles"></div>
+  <div id="screen"></div>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<div id="boot">
+  <div class="boot-card panel">
+    <h1>懷舊咖啡店<br><span>Huai Jiu Kopitiam</span></h1>
+    <div class="kopi-pour" aria-hidden="true"><div class="stream"></div><div class="cup"><div class="fill"></div></div></div>
+    <p id="boot-status">Boiling water…</p>
+    <div id="boot-error" hidden>
+      <p class="err-msg"></p>
+      <button class="btn" id="boot-retry">Retry</button>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
