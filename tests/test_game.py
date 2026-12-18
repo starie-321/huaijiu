@@ -161,3 +161,18 @@ def test_milestone_once_and_celebration():
     assert g.econ.reputation == 5.0 and s["milestone"] is None
     g2 = Game.from_save(g.to_save())
     assert g2.milestone_done
+
+
+def test_celebration_survives_reload_and_shows_tomorrow():
+    from engine.game import Game
+    g = Game(seed=1)
+    g.econ.reputation = 5.0
+    g.act({"type": "start_day"})
+    g.econ.day["bonus_rep"] = 1.0
+    g.clock.minute = 1079.9
+    s = g.step(1.0)
+    assert s["tomorrow_event"]["id"] == "celebration"
+    assert s["calendar"][1]["event"]["id"] == "celebration"
+    g.act({"type": "next_day"})
+    g2 = Game.from_save(g.to_save())  # saved on the celebration morning
+    assert g2.snapshot()["event"]["id"] == "celebration"

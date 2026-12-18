@@ -39,6 +39,7 @@ class Game:
         self.stalls: list = list(START_STALLS) + [None] * (SLOTS - len(START_STALLS))
         self.milestone_done = False
         self.milestone = None
+        self.celebration_day = None
         self.regulars = RegularBook()
         self.paused = False
         self.ledger = None
@@ -53,7 +54,7 @@ class Game:
         self.towkay_busy = 0.0
         self.towkay_table = None
         self.reg_schedule = self.regulars.due_today(self.day, self.rng)
-        eid = self.force_event if self.force_event else schedule(self.seed, self.day, self.econ.reputation)
+        eid = self.force_event or self._event_for(self.day)
         self.force_event = None
         self.events = EventRunner(self, eid)
         self.ev_state = self.events.s
@@ -61,6 +62,11 @@ class Game:
         self._refresh_mods()
         for h in self.staff.helpers:
             h.update(state="idle", table=None, timer=0.0)
+
+    def _event_for(self, day: int):
+        if day == self.celebration_day:
+            return "celebration"
+        return schedule(self.seed, day, self.econ.reputation)
 
     def _refresh_mods(self):
         """Shop mods = today's event mods + owned upgrades + hawker stall draw (rebuilt, never compounded)."""
@@ -126,7 +132,7 @@ class Game:
         if not self.milestone_done and self.econ.reputation >= MILESTONE_REP:
             self.milestone_done = True
             self.milestone = "kopitiam_of_the_year"
-            self.force_event = "celebration"
+            self.celebration_day = self.day + 1
             self._fx.append({"type": "milestone", "id": self.milestone})
 
     def _spoil(self) -> dict:
@@ -295,7 +301,7 @@ class Game:
             "paused": self.paused, "towkay_busy": round(self.towkay_busy, 2),
             "towkay_table": self.towkay_table,
             "event": self.events.describe(),
-            "tomorrow_event": describe(schedule(self.seed, self.day + 1, self.econ.reputation)),
+            "tomorrow_event": describe(self._event_for(self.day + 1)),
             "calendar": self.calendar(),
             "tables": [{"id": t.id, "dirty": t.dirty, "party": list(t.party), "reserved": t.reserved}
                        for t in s.tables],
@@ -329,7 +335,7 @@ class Game:
         for d in range(self.day, self.day + 7):
             m, dom = month_of(d)
             known = d <= self.day + 1
-            eid = (self.events.id if d == self.day else schedule(self.seed, d, self.econ.reputation)) if known else None
+            eid = (self.events.id if d == self.day else self._event_for(d)) if known else None
             ev = describe(eid)
             out.append({"day": d, "month": MONTH_NAMES[m - 1], "dom": dom, "known": known,
                         "event": {"id": ev["id"], "name": ev["name"], "color": ev["color"]} if ev else None})
@@ -342,7 +348,8 @@ class Game:
                 "prices": dict(self.econ.prices), "reputation": self.econ.reputation,
                 "loan": self.econ.loan, "helpers": self.staff.count,
                 "regulars": self.regulars.to_dict(), "upgrades": list(self.upgrades),
-                "stalls": list(self.stalls), "milestone": self.milestone_done}
+                "stalls": list(self.stalls), "milestone": self.milestone_done,
+                "celebration_day": self.celebration_day}
 
     @classmethod
     def from_save(cls, d) -> "Game":
@@ -365,5 +372,7 @@ class Game:
         if isinstance(st, list) and len(st) == SLOTS and all(x is None or x in STALLS for x in st):
             g.stalls = list(st)
         g.milestone_done = bool(d.get("milestone", False))
+        cd = d.get("celebration_day")
+        g.celebration_day = cd if isinstance(cd, int) else None
         g._new_day_state()
         return g
