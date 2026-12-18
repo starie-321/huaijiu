@@ -12,7 +12,7 @@ A browser game about one day at a time in a vintage (1970s–80s) Singapore kopi
 ## Non-goals (v1)
 - Free-roaming character control, multiplayer, mobile-first layout (desktop browser first; should not break on tablet).
 - Imported 3D models or textures — everything built from primitives in code.
-- Voice acting / full soundtrack (simple optional ambient SFX is a stretch goal).
+- Voice acting.
 
 ## Anti-goals
 - Feeling like a generic restaurant sim with kopitiam paint — lingo, characters and events must be specific.
@@ -108,6 +108,18 @@ tests/         pytest for engine (runs natively, no browser)
 - HTML overlay, vintage Singapore signage feel: hand-painted shop-sign fonts, cream paper, red/green accents.
 - HUD: clock, money, reputation stars, today's event badge. Ticket rail at top, brew panel bottom-right, dialogue bubbles anchored to characters.
 - Screens: loading (kopi pouring animation), title/new/continue, morning briefing, ledger, calendar, settings.
+
+## Audio (added on approval)
+- **Background music**, original tunes generated in the browser with the Web Audio API (no audio files): plucked-string melodies on a pentatonic scale, in the mellow style of old Singapore radio. Loops: morning (calm), rush (faster), late afternoon (wind-down), ledger (gentle), plus an event loop for Chinese New Year (festive gongs and cymbals, an original melody, not an existing song).
+- **Ambient sound and effects** (also generated): fan hum, background chatter, cups clinking, the pour, the cash register, rain on the roof.
+- Starts after the first click (a browser rule). Volume sliders for music and effects plus a mute button, saved with settings.
+- Python sends a "mood" with each update (morning/rush/evening/event). JS picks the music loop to match.
+
+## Decisions from review
+- **Clearing tables:** the player starts with 1 helper. The towkay can also click a dirty table to clear it, which takes them off the counter for a few seconds.
+- **No game over:** when money runs short, the player can borrow from the Ah Long (moneylender). The loan is repaid automatically from takings with interest, and reputation drops a little while a loan is outstanding.
+- **Build order:** first a complete ordinary day you can play (counter, customers, helper, ledger, save, music). Then regulars, events, upgrades/stalls/extra helpers, and polish, in that order.
+- **Visual approval:** the look is approved as in `docs/mockups/visual-mockup.html`. Use it as the visual reference.
 
 ## Testing
 - `pytest` on the engine natively: lingo parsing/generation round-trip, recipe checks, clock/rush curves, customer lifecycle, event scheduling determinism, economy, save/load round-trip.
