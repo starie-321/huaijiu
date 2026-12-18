@@ -145,3 +145,23 @@ def test_tomorrow_event_in_snapshot():
     g = Game(seed=5)
     s = g.snapshot()
     assert "tomorrow_event" in s and "calendar" in s and len(s["calendar"]) == 7
+
+
+def test_day_one_is_always_a_normal_day():
+    from engine.events import schedule
+    assert all(schedule(seed, 1, 3.0) is None for seed in range(300))
+
+
+def test_starting_stock_lasts_a_normal_first_day():
+    from engine.game import Game
+    for seed in range(1, 6):
+        g = Game(seed=seed)
+        g.act({"type": "start_day"})
+        while g.phase == "open" and g.clock.minute < 960:  # until 4pm
+            s = g.step(0.5)
+            for o in s["orders"]:
+                it = g.shop.orders[o["id"]].item
+                item = {"drink": it.to_dict(), "food": None} if hasattr(it, "to_dict") else {"drink": None, "food": it}
+                g.act({"type": "serve", "order_id": o["id"], **item, "quality": 0.9})
+        out = [k for k, v in g.econ.stock.items() if v <= 0]
+        assert not out, f"seed {seed}: ran out of {out} before 4pm on day 1"

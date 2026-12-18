@@ -37,6 +37,8 @@ def step(dt: float) -> str:
 
 
 def act(action_json: str) -> str:
+    if _game is None:
+        return _dump({"ok": False, "error": "no_game", "snapshot": None})
     try:
         action = json.loads(action_json)
     except (ValueError, TypeError):

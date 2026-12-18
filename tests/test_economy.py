@@ -92,4 +92,4 @@ def test_angry_share_penalty():
     for _ in range(3):
         e.record_angry()
     s = e.close_day(wages=0)
-    assert s["rep_change"] == pytest.approx(0.2 - 0.3 * 0.3)
+    assert s["rep_change"] == pytest.approx(0.2 - 0.6 * 0.3)

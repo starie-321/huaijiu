@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, fields
 
+from .clock import DAY_END
 from .customers import Customer, Order, Table
 from .menu import Drink, drink_from_dict
 
@@ -61,6 +62,7 @@ def load(g, d: dict) -> None:
         if not isinstance(d["ledger"], dict):
             raise ValueError("bad ledger")
         g.phase, g.ledger, g.milestone = "ledger", d["ledger"], d.get("milestone")
+        g.clock.minute = DAY_END
         return
     if d["phase"] != "open":
         raise ValueError("bad phase")

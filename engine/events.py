@@ -87,6 +87,8 @@ def _base(seed: int, day: int) -> str | None:
 
 
 def schedule(seed: int, day: int, reputation: float = 3.0) -> str | None:
+    if day <= 1:
+        return None  # the first day is always a normal day while the player learns the counter
     eid = _base(seed, day)
     if eid and reputation < EVENTS[eid].get("min_rep", 0):
         return "rain"

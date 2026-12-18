@@ -48,6 +48,7 @@ def test_ledger_save_resumes_at_ledger():
     g.step(1.0)
     g2 = Game.from_save(json.loads(json.dumps(g.to_save())))
     assert g2.phase == "ledger" and g2.ledger == g.ledger and g2.day == 1
+    assert g2.snapshot()["clock_text"] == g.snapshot()["clock_text"]
     g2.act({"type": "next_day"})
     assert g2.day == 2 and g2.phase == "briefing"
 

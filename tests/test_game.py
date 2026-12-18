@@ -176,3 +176,11 @@ def test_celebration_survives_reload_and_shows_tomorrow():
     g.act({"type": "next_day"})
     g2 = Game.from_save(g.to_save())  # saved on the celebration morning
     assert g2.snapshot()["event"]["id"] == "celebration"
+
+
+def test_api_act_before_new_game():
+    import importlib
+    from engine import api as a
+    a = importlib.reload(a)
+    r = json.loads(a.act('{"type": "start_day"}'))
+    assert r["ok"] is False and r["error"] == "no_game"
