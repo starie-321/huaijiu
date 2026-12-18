@@ -184,3 +184,26 @@ def test_api_act_before_new_game():
     a = importlib.reload(a)
     r = json.loads(a.act('{"type": "start_day"}'))
     assert r["ok"] is False and r["error"] == "no_game"
+
+
+def test_drink_goes_to_a_matching_order_when_target_differs():
+    from engine.game import Game
+    from engine.customers import Order
+    from engine.menu import parse_lingo
+    g = Game(seed=1)
+    g.act({"type": "start_day"})
+    pa = g.shop.spawn_party("uncle", 1, ["A"], force=True)
+    pb = g.shop.spawn_party("uncle", 1, ["B"], force=True)
+    a = g.shop.customers[g.shop.parties[pa][0]]
+    b = g.shop.customers[g.shop.parties[pb][0]]
+    for i, c in enumerate((a, b)):
+        g.shop.queue.remove(c.party_id)
+        c.state, c.table, c.seat = "seated", i, 0
+        g.shop.tables[i].party.append(c.id)
+    g.shop.orders = {900: Order(900, a.id, parse_lingo("Teh"), 0), 901: Order(901, b.id, parse_lingo("Kopi-O"), 0)}
+    r = g.act({"type": "serve", "order_id": 900, "drink": parse_lingo("Kopi-O").to_dict(), "quality": 1.0})
+    assert r["ok"] and 901 not in g.shop.orders and 900 in g.shop.orders
+    assert a.patience == 1.0  # the targeted customer was not penalised
+    # no match anywhere: still a wrong serve
+    r = g.act({"type": "serve", "order_id": 900, "drink": parse_lingo("Milo").to_dict(), "quality": 1.0})
+    assert r["error"] == "wrong_item"

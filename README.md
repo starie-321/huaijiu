@@ -67,6 +67,7 @@ Other browser checks (need Playwright with Chromium):
 - `node tests/e2e/layout_shots.mjs OUTDIR`: day-1 screenshots at 1440×860 and 1024×768.
 - `node tests/e2e/event_shots.mjs OUTDIR`: a screenshot of each event day.
 - `node tests/e2e/upgraded_shot.mjs SAVE.json OUTDIR`: a fully upgraded shop from a save file.
+- `node tests/e2e/playthrough.mjs [event...]`: plays days through the UI on every event (slow; `normal` = no event).
 - `node tests/e2e/resume.mjs`: reloads resume morning purchases, the day in progress and the ledger.
 - `node tests/e2e/audio_levels.mjs`: music and sound levels.
 

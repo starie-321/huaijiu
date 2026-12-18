@@ -193,6 +193,13 @@ class Game:
         order = self.shop.orders.get(a.get("order_id"))
         if order is None:
             return "no_order"
+        if order.item != item:
+            # The player made something else (e.g. the selected customer just left and the panel
+            # moved on): hand it to the longest-waiting customer who ordered exactly that.
+            match = min((o for o in self.shop.orders.values() if o.item == item),
+                        key=lambda o: o.created_minute, default=None)
+            if match is not None:
+                order = match
         if not self.events.can_make(item) or not self.econ.consume(item):
             return "out_of_stock"
         try:
