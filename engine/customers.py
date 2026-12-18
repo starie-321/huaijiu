@@ -54,6 +54,7 @@ class Customer:
     order_text: str | None = None
     fixed_order: object = None
     greeting: str | None = None
+    tip_bonus: int = 0
 
     @property
     def satisfaction(self) -> float:
@@ -101,7 +102,7 @@ class Shop:
         self.tables.append(Table(len(self.tables)))
 
     def spawn_party(self, kind: str | None = None, size: int | None = None,
-                    names: list | None = None) -> int | None:
+                    names: list | None = None, force: bool = False) -> int | None:
         if kind is None:
             w = kind_weights(self.minute)
             kind = self.rng.choices(list(w), weights=list(w.values()))[0]
@@ -109,7 +110,7 @@ class Shop:
         if size is None:
             lo, hi = spec.get("party", (1, 1))
             size = self.rng.randint(lo, hi)
-        if len(self.queue) >= MAX_QUEUE:
+        if len(self.queue) >= MAX_QUEUE and not force:
             return None
         pid = self._id()
         members = []
@@ -159,6 +160,9 @@ class Shop:
             if not members:
                 self.queue.remove(pid)
                 continue
+            if len(members) > self.seats:
+                self._seat_big(pid, members)
+                continue
             t = self._free_table(len(members), pid)
             if t is None:
                 continue
@@ -166,6 +170,19 @@ class Shop:
             for seat, c in zip(self._free_seats(t), members):
                 c.state, c.table, c.seat, c.timer = "walking_in", t.id, seat, WALK_MIN
                 t.party.append(c.id)
+
+    def _seat_big(self, pid, members):
+        """A booked group bigger than one table uses the reserved tables once they are free."""
+        tabs = [t for t in self.tables if t.reserved and not t.party and not t.dirty]
+        if len(tabs) * self.seats < len(members):
+            return
+        self.queue.remove(pid)
+        for i, c in enumerate(members):
+            t = tabs[i // self.seats]
+            c.state, c.table, c.seat, c.timer = "walking_in", t.id, i % self.seats, WALK_MIN
+            t.party.append(c.id)
+        for t in tabs:
+            t.reserved = False
 
     def _place_orders(self, c: Customer, can_make):
         items = []

@@ -12,9 +12,9 @@ def _dump(obj) -> str:
     return json.dumps(obj, separators=(",", ":"))
 
 
-def new_game(seed: int) -> str:
+def new_game(seed: int, force_event: str | None = None) -> str:
     global _game
-    _game = Game(seed=int(seed))
+    _game = Game(seed=int(seed), force_event=force_event or None)
     return _dump(_game.snapshot())
 
 

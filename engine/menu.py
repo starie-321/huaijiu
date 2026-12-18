@@ -14,7 +14,7 @@ MILK_SUFFIX = {"condensed": "", "none": "-O", "evaporated": "-C"}
 SUGAR_WORDS = {"normal": "", "less": "siew dai", "more": "ga dai", "none": "kosong"}
 
 FOODS = ("kaya_toast", "soft_eggs")
-FOOD_NAMES = {"kaya_toast": "Kaya toast set", "soft_eggs": "Soft-boiled eggs"}
+FOOD_NAMES = {"kaya_toast": "Kaya toast set", "soft_eggs": "Soft-boiled eggs", "mooncake": "Mooncake"}
 
 DEFAULT_PRICES = {"kopi": 60, "teh": 60, "milo": 80, "yuanyang": 70,
                   "iced_extra": 10, "kaya_toast": 120, "soft_eggs": 80}

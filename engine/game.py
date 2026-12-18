@@ -12,6 +12,8 @@ from .staff import Staff, TOWKAY_CLEAR_SECONDS
 from .regulars import RegularBook, BY_ID as REGULAR_BY_ID
 from .clock import LAST_ARRIVAL
 from .menu import parse_lingo
+from .events import schedule, describe, month_of, MONTH_NAMES
+from .event_effects import EventRunner
 
 SAVE_VERSION = 1
 SAVE_KEYS = ("version", "seed", "day", "money", "stock", "prices", "reputation", "loan", "helpers")
@@ -22,8 +24,9 @@ def day_rng(seed: int, day: int) -> random.Random:
 
 
 class Game:
-    def __init__(self, seed: int = 0):
+    def __init__(self, seed: int = 0, force_event: str | None = None):
         self.seed = int(seed)
+        self.force_event = force_event
         self.day = 1
         self.phase = "briefing"
         self.econ = Economy()
@@ -43,6 +46,11 @@ class Game:
         self.towkay_busy = 0.0
         self.towkay_table = None
         self.reg_schedule = self.regulars.due_today(self.day, self.rng)
+        eid = self.force_event if self.force_event else schedule(self.seed, self.day, self.econ.reputation)
+        self.force_event = None
+        self.events = EventRunner(self, eid)
+        self.ev_state = self.events.s
+        self.events.setup()
         for h in self.staff.helpers:
             h.update(state="idle", table=None, timer=0.0)
 
@@ -58,12 +66,16 @@ class Game:
                     self.towkay_table = None
             gm = self.clock.advance(dt)
             self._spawn_regulars()
-            fx = self.shop.update(gm, self.clock.minute, self.econ.reputation, self.econ.can_make)
+            self._fx += self.events.tick()
+            fx = self.shop.update(gm, self.clock.minute, self.econ.reputation, self._can_make)
             fx += self.staff.update(gm, self.shop)
             self._absorb(fx)
             if self.clock.closed:
                 self._close()
         return self.snapshot()
+
+    def _can_make(self, item) -> bool:
+        return self.events.can_make(item) and self.econ.can_make(item)
 
     def _spawn_regulars(self):
         while self.reg_schedule and self.reg_schedule[0][0] <= self.clock.minute:
@@ -138,7 +150,7 @@ class Game:
         order = self.shop.orders.get(a.get("order_id"))
         if order is None:
             return "no_order"
-        if not self.econ.consume(item):
+        if not self.events.can_make(item) or not self.econ.consume(item):
             return "out_of_stock"
         try:
             quality = float(a.get("quality", 1.0))
@@ -146,6 +158,7 @@ class Game:
             quality = 0.0
         quality *= self.econ.price_factor(item)
         res, c = self.shop.serve(order.id, item, quality)
+        self._fx += self.events.on_serve(c, res == "ok")
         if res == "wrong":
             self.econ.waste_paid(item)
             self._fx.append({"type": "served_wrong", "customer_id": c.id, "order_id": order.id,
@@ -203,7 +216,9 @@ class Game:
             "money": self.econ.money, "reputation": self.econ.reputation, "loan": self.econ.loan,
             "paused": self.paused, "towkay_busy": round(self.towkay_busy, 2),
             "towkay_table": self.towkay_table,
-            "event": None,
+            "event": self.events.describe(),
+            "tomorrow_event": describe(schedule(self.seed, self.day + 1, self.econ.reputation)),
+            "calendar": self.calendar(),
             "tables": [{"id": t.id, "dirty": t.dirty, "party": list(t.party), "reserved": t.reserved}
                        for t in s.tables],
             "queue": [{"party_id": p, "size": len(s.parties.get(p, []))} for p in s.queue],
@@ -225,6 +240,17 @@ class Game:
             "price_defaults": dict(DEFAULT_PRICES), "helper_count": self.staff.count,
             "ledger": self.ledger, "fx": fx,
         }
+
+    def calendar(self) -> list:
+        out = []
+        for d in range(self.day, self.day + 7):
+            m, dom = month_of(d)
+            known = d <= self.day + 1
+            eid = (self.events.id if d == self.day else schedule(self.seed, d, self.econ.reputation)) if known else None
+            ev = describe(eid)
+            out.append({"day": d, "month": MONTH_NAMES[m - 1], "dom": dom, "known": known,
+                        "event": {"id": ev["id"], "name": ev["name"], "color": ev["color"]} if ev else None})
+        return out
 
     # ------------------------------------------------------------- save
     def to_save(self) -> dict:
