@@ -15,6 +15,8 @@ try {
     await page.click("#btn-start");
     await page.waitForFunction(() => window.__hjk.last?.phase === "open", null, { timeout: 10000 });
     check(true, "shop opened");
+    await page.waitForFunction(() => window.__hjk.scene.debugCounts().customers > 0, null, { timeout: 30000 });
+    check(true, "customers appear in the 3D scene");
     await page.waitForFunction(() => window.__hjk.last?.phase === "ledger", null, { timeout: 90000 });
     check(true, "ledger reached");
     check(errors.length === 0, "no page errors " + JSON.stringify(errors));
