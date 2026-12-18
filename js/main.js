@@ -23,6 +23,8 @@ export function toast(text) {
 export function act(action) {
   const r = hjk.engine.act(action);
   publish(r.snapshot);
+  // keep the save current: morning/ledger purchases, opening the shop, a new day
+  if (r.ok && action.type !== "serve" && action.type !== "clear_table") saveNow();
   return r;
 }
 on("act", (a) => act(a));
@@ -33,12 +35,27 @@ function publish(snap) {
   if (snap.fx && snap.fx.length) hjk.fx.push(...snap.fx.map((f) => f.type));
   if (hjk.fx.length > 500) hjk.fx.splice(0, hjk.fx.length - 500);
   emit("snapshot", snap);
+  autosave(snap);
 }
 
 function saveNow() {
-  if (hjk.engine) storage.writeSave(hjk.engine.save());
+  if (hjk.engine && hjk.last) storage.writeSave(hjk.engine.save());
 }
 on("save", saveNow);
+// The engine saves the day in progress too, so leaving the tab or a reload resumes mid-day.
+const AUTOSAVE_MS = 5000;
+let lastAutosave = 0, lastPhase = null;
+function autosave(snap) {
+  const now = performance.now();
+  const entered = snap.phase !== lastPhase;
+  lastPhase = snap.phase;
+  if ((entered && snap.phase === "ledger") || (snap.phase === "open" && now - lastAutosave > AUTOSAVE_MS)) {
+    lastAutosave = now;
+    saveNow();
+  }
+}
+addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 
 let last = performance.now(), acc = 0;
 function loop(now) {
@@ -120,8 +137,10 @@ async function boot() {
     console.warn("boot failed", err);
     $("boot-status").hidden = true;
     $("boot-error").hidden = false;
+    const msg = err && err.message ? err.message : String(err);
+    const network = /fetch|network|load|import|script|pyodide is not defined|404|failed/i.test(msg);
     $("boot-error").querySelector(".err-msg").textContent =
-      `Could not start the kopitiam: ${err && err.message ? err.message : err}. Check your internet connection.`;
+      `Could not start the kopitiam: ${msg}.${network ? " Check your internet connection." : ""}`;
     return;
   }
   $("boot").hidden = true;

@@ -14,6 +14,7 @@ from .clock import LAST_ARRIVAL
 from .menu import parse_lingo
 from .events import EVENTS, schedule, describe, month_of, MONTH_NAMES
 from .event_effects import EventRunner
+from . import daystate
 from .upgrades import UPGRADES, REP_BONUS, FRIDGE_ICE, POUR_SPEED, shop_mods, table_count
 from .stalls import STALLS, START_STALLS, SLOTS, draw as stall_draw, rent as stall_rent
 
@@ -349,7 +350,7 @@ class Game:
                 "loan": self.econ.loan, "helpers": self.staff.count,
                 "regulars": self.regulars.to_dict(), "upgrades": list(self.upgrades),
                 "stalls": list(self.stalls), "milestone": self.milestone_done,
-                "celebration_day": self.celebration_day}
+                "celebration_day": self.celebration_day, "day_state": daystate.dump(self)}
 
     @classmethod
     def from_save(cls, d) -> "Game":
@@ -375,4 +376,11 @@ class Game:
         cd = d.get("celebration_day")
         g.celebration_day = cd if isinstance(cd, int) else None
         g._new_day_state()
+        ds = d.get("day_state")
+        if isinstance(ds, dict):
+            try:
+                daystate.load(g, ds)
+            except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                # unreadable day state: rebuild cleanly and replay the day from its morning
+                return cls.from_save({k: v for k, v in d.items() if k != "day_state"})
         return g

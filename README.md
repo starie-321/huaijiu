@@ -18,6 +18,7 @@ There are no model, texture or audio files: everything is built in code.
   set prices, buy upgrades, hire or let go of helpers, and choose the hawker stalls that rent space.
 - Short on cash? The Ah Long lends $10 at a time, at 10% interest. There is no game over.
 - Reach 5 stars to win **Kopitiam of the Year**.
+- The game saves itself in the browser as you play. Reloading resumes where you left off (paused, if mid-day).
 
 ### Lingo
 | Word | Means |
@@ -60,6 +61,7 @@ Other browser checks (need Playwright with Chromium):
 - `node tests/e2e/layout_shots.mjs OUTDIR`: day-1 screenshots at 1440×860 and 1024×768.
 - `node tests/e2e/event_shots.mjs OUTDIR`: a screenshot of each event day.
 - `node tests/e2e/upgraded_shot.mjs SAVE.json OUTDIR`: a fully upgraded shop from a save file.
+- `node tests/e2e/resume.mjs`: reloads resume morning purchases, the day in progress and the ledger.
 - `node tests/e2e/audio_levels.mjs`: music and sound levels.
 
 ## Deploy to GitHub Pages

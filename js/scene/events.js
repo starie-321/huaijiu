@@ -56,7 +56,15 @@ export function createEvents(scene, world, sceneApi) {
   const rain = new THREE.Group();
   const drops = [];
   const dg = new THREE.BoxGeometry(0.02, 0.35, 0.02), dm = new THREE.MeshBasicMaterial({ color: "#9fbfe0", transparent: true, opacity: 0.7 });
-  for (let i = 0; i < 260; i++) { const d = new THREE.Mesh(dg, dm); d.position.set(-9 + Math.random() * 18, Math.random() * 2, 9.6 + Math.random() * 5); d.userData.v = 7 + Math.random() * 4; rain.add(d); drops.push(d); }
+  // The camera looks down ~27°, so a drop at height h appears ~1.36h further back in z. Cap each drop's
+  // height so its screen position stays in front of the shop's front edge (z = 8.8).
+  const FRONT_EDGE = 8.9, Z_PER_H = 1.36;
+  for (let i = 0; i < 260; i++) {
+    const d = new THREE.Mesh(dg, dm), z = 9.8 + Math.random() * 5;
+    d.userData.top = Math.max(0.3, (z - FRONT_EDGE) / Z_PER_H - 0.2);
+    d.position.set(-9 + Math.random() * 18, Math.random() * d.userData.top, z);
+    d.userData.v = 7 + Math.random() * 4; rain.add(d); drops.push(d);
+  }
   const puddles = new THREE.Group();
   for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.4 + Math.random() * 0.4, 16), new THREE.MeshBasicMaterial({ color: "#7d8a96", transparent: true, opacity: 0.6 })); p.rotation.x = -Math.PI / 2; at(p, -6 + i * 2.4, -0.28, 10 + (i % 3)); puddles.add(p); }
   rain.add(puddles);
@@ -132,7 +140,7 @@ export function createEvents(scene, world, sceneApi) {
       c.position.y -= c.userData.v * dt; c.rotation.x += c.userData.sp * dt; c.rotation.y += dt * 2;
       if (c.position.y < 0.02) c.position.y = 4;
     }
-    if (rain.visible) for (const d of drops) { d.position.y -= d.userData.v * dt; if (d.position.y < -0.2) d.position.y = 2 + Math.random() * 0.5; }
+    if (rain.visible) for (const d of drops) { d.position.y -= d.userData.v * dt; if (d.position.y < -0.2) d.position.y = d.userData.top; }
     if (lionT >= 0) {
       lionT += dt * Math.min(window.__hjk?.speed || 1, 4);
       const seg = lionT / 2.2, i = Math.floor(seg);

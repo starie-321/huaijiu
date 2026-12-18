@@ -14,7 +14,7 @@ tip.setAttribute("role", "status");
 tip.hidden = true;
 document.getElementById("ui").append(tip);
 
-let step = loadSettings().coached ? STEPS.length : 0, shownAt = 0;
+let step = loadSettings().coached ? STEPS.length : 0;
 
 function finish(all = false) {
   step = all ? STEPS.length : step + 1;
@@ -51,12 +51,14 @@ on("snapshot", (s) => {
   }
   if (tip.hidden) {
     tip.innerHTML = `<p>${st.text}</p><div class="coach-actions"><button class="btn" data-next>Got it</button><button class="btn ghost" data-skip>Skip tips</button></div>`;
-    tip.hidden = false; shownAt = performance.now();
+    tip.hidden = false;
   }
   place(x, y, below);
 });
 // Doing the thing also advances the coach.
-on("selected", () => { if (STEPS[step]?.id === "ticket" && !tip.hidden && performance.now() - shownAt > 400) finish(); });
+document.getElementById("rail").addEventListener("click", (e) => {
+  if (e.target.closest(".ticket") && STEPS[step]?.id === "ticket" && !tip.hidden) finish();
+});
 on("snapshot", (s) => {
   for (const f of s.fx || []) {
     if (f.type === "served_ok" && STEPS[step]?.id === "brew" && !tip.hidden) finish();
