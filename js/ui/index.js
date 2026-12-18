@@ -5,4 +5,6 @@ import "./brew.js";
 import "./bubbles.js";
 import "./screens.js";
 import "./calendar.js";
+import "./cheatsheet.js";
+import "./coach.js";
 window.__hjk.uiReady = true;

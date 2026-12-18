@@ -21,7 +21,7 @@ const cam = new THREE.OrthographicCamera(-V * innerWidth / innerHeight, V * inne
 cam.position.set(34, 25, 34);
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.target.set(-0.3, 0.9, 1.2);
-Object.assign(controls, { enableDamping: true, enablePan: false, minZoom: 0.7, maxZoom: 2.2, maxPolarAngle: 1.25, minPolarAngle: 0.5, minAzimuthAngle: 0.1, maxAzimuthAngle: 1.45 });
+Object.assign(controls, { enableDamping: !matchMedia("(prefers-reduced-motion: reduce)").matches, enablePan: false, minZoom: 0.7, maxZoom: 2.2, maxPolarAngle: 1.25, minPolarAngle: 0.5, minAzimuthAngle: 0.1, maxAzimuthAngle: 1.45 });
 cam.zoom = 1.2;
 cam.updateProjectionMatrix();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -66,6 +66,12 @@ export function anchor(customerId) {
   const v = world.headOf(customerId);
   if (!v) return null;
   v.project(cam);
+  return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
+}
+export function tableAnchor(id) {
+  const g = world.tables[id];
+  if (!g) return null;
+  const v = g.position.clone(); v.y += 1.2; v.project(cam);
   return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
 }
 export function addExtra(obj) { extras.push(obj); }

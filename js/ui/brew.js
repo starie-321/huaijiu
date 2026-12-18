@@ -44,7 +44,7 @@ function bandFor(id) { return 0.55 + ((id * 13) % 17) / 100; }
 function render() {
   const t = drinkTarget();
   const foods = Object.keys(FOOD_GAME).filter((f) => f !== "mooncake" || (snap?.prices && "mooncake" in snap.prices));
-  panel.innerHTML = `<h2>Drinks counter</h2>
+  panel.innerHTML = `<h2>Drinks counter <button class="drawer-tog icon-btn" aria-expanded="${!panel.classList.contains("collapsed")}" aria-label="Show or hide the drinks counter">${panel.classList.contains("collapsed") ? "▴ Show" : "▾ Hide"}</button></h2>
     <div class="tgt" id="brew-target">${t ? "Order: " + esc(t.text) + ` <small>(${esc(t.name)})</small>` : "No drink orders"}</div>
     ${Object.entries(OPTS).map(([k, opts]) => (k === "milk" && noMilk()) ? "" : `<div class="step"><b>${k[0].toUpperCase() + k.slice(1)}</b><div class="chips" data-k="${k}">${
       opts.map(([v, label]) => `<button class="chip ${choice[k] === v ? "on" : ""}" data-v="${v}" ${available(k, v) ? "" : "disabled title='Sold out'"}>${label}</button>`).join("")}</div></div>`).join("")}
@@ -67,6 +67,7 @@ on("snapshot", (s) => {
 on("selected", () => { renderKey = ""; if (snap && !pour) render(); });
 
 panel.addEventListener("click", (e) => {
+  if (e.target.closest(".drawer-tog")) { panel.classList.toggle("collapsed"); render(); return; }
   const chip = e.target.closest(".chip");
   if (chip && !chip.disabled) {
     choice[chip.parentElement.dataset.k] = chip.dataset.v;

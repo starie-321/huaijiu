@@ -19,5 +19,6 @@ export function loadSettings() {
   } catch { return { ...DEFAULT_SETTINGS }; }
 }
 export function writeSettings(obj) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj)); } catch { /* ignore */ }
+  // merge so separate writers (audio settings, onboarding flag) never erase each other's keys
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...obj })); } catch { /* ignore */ }
 }

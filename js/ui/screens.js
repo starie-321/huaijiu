@@ -157,6 +157,14 @@ on("redraw", () => { const s = window.__hjk.last; if (s) { drawKey = ""; render(
 addEventListener("keydown", (e) => {
   const s = window.__hjk.last;
   if (!s || e.repeat) return;
+  if ((e.key === "c" || e.key === "C") && s.phase === "open" && !s.paused && !e.ctrlKey && !e.metaKey) {
+    const t = s.tables.find((x) => x.dirty && !x.party.length);
+    if (!t) return toast("No dirty tables.");
+    const r = act({ type: "clear_table", table_id: t.id });
+    if (r.ok) { toast(`Towkay goes to clear table ${t.id + 1}…`); emit("sfx", "clear"); }
+    else toast(r.error === "towkay_busy" ? "Towkay is already busy." : r.error);
+    return;
+  }
   if (e.key === "p" || e.key === "P" || (e.key === "Escape" && s.phase === "open")) {
     if (s.phase === "open") act({ type: "pause", value: !s.paused });
   }
