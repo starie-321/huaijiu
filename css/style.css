@@ -203,3 +203,4 @@ kbd{border:2px solid var(--kopi);border-radius:4px;padding:0 4px;background:#fff
 .line>span:first-child{flex:1 1 auto;min-width:0}
 .line .q{flex:0 0 auto;justify-content:flex-end}
 .line.upg button{min-width:96px}
+.title-card .ver{font-size:11px;color:var(--muted);margin:4px 0 0}
