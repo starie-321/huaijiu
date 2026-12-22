@@ -1,6 +1,6 @@
 // Plays real days through the UI on every event: prep station (drinks step by step, toast, eggs), table clearing (scene click + C), pause,
 // mute, settings, coach tips, then ledger tabs. node tests/e2e/playthrough.mjs [event...]  ("" = normal day)
-import { launch, startServer, check } from "./lib.mjs";
+import { launch, startServer, check, makeDrink, tapItem } from "./lib.mjs";
 
 function parseLingo(text) {
   const t = text.toLowerCase();
@@ -59,21 +59,14 @@ for (const ev of EVENTS) {
       await tap(page, "#coach:not([hidden]) [data-next]");
       const f = s.orders.find((o) => o.food && FOOD[o.food]);
       if (f && await page.$(`.ticket[data-id="${f.id}"]`)) {
-        await tap(page, `.ticket[data-id="${f.id}"]`); // the station follows the ticket
-        await tap(page, `#brew [data-mode="${f.food}"]`);
-        await idle(page);
-        for (const ms of FOOD[f.food]) {
-          await tap(page, '#brew [data-do="food"]:not([disabled])');
-          await page.waitForTimeout(ms + 50);
-          await idle(page);
-        }
+        // tap the grill / egg pot / mooncake box on the counter step by step, waiting for doneness
+        const item = { kaya_toast: "toast", soft_eggs: "eggs", mooncake: "mooncake" }[f.food];
         const before = await page.evaluate(() => window.__hjk.fx.length);
-        if (await tap(page, '#brew [data-do="serve"]:not([disabled])')) {
-          const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
-          if (fx.includes("served_ok")) stats.food++;
-        }
-        await tap(page, '#brew [data-do="bin"]:not([disabled])'); // nobody took it: bin it
-        await tap(page, '#brew [data-mode="drink"]');
+        for (const ms of FOOD[f.food]) { await tapItem(page, item); await page.waitForTimeout(ms + 50); }
+        await tapItem(page, item); // serve
+        const fx = await page.evaluate((n) => window.__hjk.fx.slice(n), before);
+        if (fx.includes("served_ok")) stats.food++;
+        await page.evaluate((k) => { const st = window.__hjk.prep.food[k]; if (st.stage !== "idle") Object.assign(st, { stage: "idle" }); }, f.food); // nobody took it
       }
       const s2 = await page.evaluate(() => window.__hjk.last);
       if (s2.phase !== "open") break;
@@ -81,28 +74,19 @@ for (const ev of EVENTS) {
       const o = s2.orders.find((x) => x.item === "drink" && x.text !== "The usual");
       if (o && await page.$(`.ticket[data-id="${o.id}"]`)) {
         await tap(page, `.ticket[data-id="${o.id}"]`);
-        await tap(page, '#brew [data-mode="drink"]');
         const d = parseLingo(o.text);
-        const keyboard = stats.drinks % 3 === 2; // every third drink by keyboard (1-4, Enter)
-        for (const k of ["base", "milk", "sugar", "temp"]) {
-          const n = await page.evaluate(([k, v]) => [...document.querySelectorAll(`#brew .opt[data-k=${k}]`)].findIndex((b) => b.dataset.v === v), [k, d[k]]);
-          if (n < 0) continue; // no milk step for Milo / Yuan Yang
-          if (keyboard) await page.keyboard.press(String(n + 1));
-          else await tap(page, `#brew .opt[data-k=${k}][data-v=${d[k]}]:not([disabled])`);
-          await page.waitForTimeout(30);
-          await idle(page);
-        }
+        const keyboard = stats.drinks % 3 === 2; // every third drink by keyboard (hold 1-5, S, I, Enter)
+        await makeDrink(page, d, keyboard ? "key" : "mouse");
         const stillThere = await page.evaluate((id) => window.__hjk.last.orders.some((x) => x.id === id), o.id);
-        const ready = await page.$('#brew [data-do="serve"]:not([disabled])');
-        if (ready && stillThere) {
+        if (stillThere) {
           await tap(page, `.ticket[data-id="${o.id}"]`);
           const before = await page.evaluate(() => window.__hjk.fx.length);
-          if (keyboard) await page.keyboard.press("Enter"); else await tap(page, '#brew [data-do="serve"]');
+          if (keyboard) await page.keyboard.press("Enter"); else await tapItem(page, "bell");
           const fx = await served(page, before);
           if (fx.includes("served_ok")) stats.drinks++;
           else if (fx.includes("served_wrong")) { stats.wrong++; stats.rejected.push(o.text); }
         }
-        await tap(page, '#brew [data-do="reset"]:not([disabled])');
+        await page.keyboard.press("Backspace"); // anything left in the cup goes down the sink
       }
       // clear a dirty table: alternate a click on the 3D table and the C key
       const s3 = await page.evaluate(() => window.__hjk.last);

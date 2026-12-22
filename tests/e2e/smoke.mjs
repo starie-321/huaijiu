@@ -1,5 +1,5 @@
 // End-to-end smoke test: boot, play a fast day, reach the ledger, no page errors.
-import { launch, startServer, openPage, check } from "./lib.mjs";
+import { launch, startServer, openPage, check, makeDrink, tapItem } from "./lib.mjs";
 
 function parseLingo(text) {
   const t = text.toLowerCase();
@@ -57,15 +57,13 @@ try {
     const o = await page.evaluate(() => window.__hjk.last.orders.find((x) => x.item === "drink"));
     await page.click(`.ticket[data-id="${o.id}"]`);
     const d = parseLingo(o.text);
-    for (const k of ["base", "milk", "sugar", "temp"]) {
-      const sel = `#brew .opt[data-k=${k}][data-v=${d[k]}]`;
-      if (!(await page.$(sel))) continue; // Milo and Yuan Yang skip the milk step
-      await page.click(sel);
-      await page.waitForFunction(() => !document.getElementById("brew").classList.contains("busy"), null, { timeout: 5000 });
-    }
-    await page.click('#brew [data-do="serve"]');
+    check(await page.evaluate(() => window.__hjk.scene.fp), "first-person counter view");
+    await makeDrink(page, d, "mouse"); // hold each pot/can on the 3D counter until the cup is right
+    const c = await page.evaluate(() => window.__hjk.prep.classify());
+    check(c.drink && c.drink.base === d.base && c.drink.milk === d.milk && c.drink.sugar === d.sugar && c.drink.temp === d.temp, "cup matches the order " + JSON.stringify(c));
+    await tapItem(page, "bell");
     await page.waitForFunction(() => window.__hjk.fx.includes("served_ok"), null, { timeout: 5000 });
-    check(true, `served "${o.text}" at the prep station`);
+    check(true, `poured and served "${o.text}" at the counter`);
     check(errors.length === 0, "no page errors " + JSON.stringify(errors));
     await page.close();
   }

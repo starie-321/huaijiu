@@ -5,7 +5,7 @@ import { tableAnchor } from "../scene/index.js";
 
 const STEPS = [
   { id: "ticket", text: "Customers' orders appear here. Click a ticket to choose which order to make." },
-  { id: "brew", text: "This is your prep station. Build the drink step by step (base, milk, sugar, hot or iced) to match the order, then press Serve. A waiter carries it to the table." },
+  { id: "brew", text: "This is your counter. Hold a pot over the cup to pour up to the line, add milk, tap the sugar jar per spoon, tap ice for peng, then ring the bell. Ah Boy carries it to the table." },
   { id: "table", text: "This table is dirty! Click it (or press C) to clear it yourself, or let your helper do it." },
 ];
 const tip = document.createElement("div");
@@ -31,7 +31,7 @@ function place(x, y, below) {
   tip.style.top = below ? `${y + 14}px` : "";
   tip.style.bottom = below ? "" : `${innerHeight - y + 14}px`;
   tip.classList.toggle("up", below);
-  tip.classList.toggle("side", STEPS[step]?.id === "brew");
+  
 }
 
 on("snapshot", (s) => {
@@ -43,7 +43,7 @@ on("snapshot", (s) => {
     if (!t) { tip.hidden = true; return; }
     const r = t.getBoundingClientRect(); x = r.left + r.width / 2; y = r.bottom;
   } else if (st.id === "brew") {
-    const r = document.getElementById("brew").getBoundingClientRect(); x = r.left - 160; y = r.top + 120;
+    const r = document.getElementById("brew").getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; below = false;
   } else {
     const d = s.tables.find((t) => t.dirty && !t.party.length);
     const a = d && tableAnchor(d.id);

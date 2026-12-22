@@ -7,21 +7,14 @@ el.id = "cheat";
 el.className = "panel";
 el.hidden = true;
 el.setAttribute("aria-label", "Kopitiam lingo cheat-sheet");
+const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
 el.innerHTML = `<div class="cheat-head"><h3>Kopitiam lingo</h3><button class="icon-btn" id="cheat-close" aria-label="Close cheat-sheet">✕</button></div>
-  <table>
-    <tr><th>Kopi</th><td>coffee + condensed milk</td></tr>
-    <tr><th>Teh</th><td>tea + condensed milk</td></tr>
-    <tr><th>Milo</th><td>chocolate malt</td></tr>
-    <tr><th>Yuan Yang</th><td>half kopi, half teh</td></tr>
-    <tr class="sep"><th>-O</th><td>no milk</td></tr>
-    <tr><th>-C</th><td>evaporated milk</td></tr>
-    <tr class="sep"><th>kosong</th><td>no sugar</td></tr>
-    <tr><th>siew dai</th><td>less sugar</td></tr>
-    <tr><th>ga dai</th><td>more sugar</td></tr>
-    <tr class="sep"><th>peng</th><td>iced (else hot)</td></tr>
-  </table>
-  <p class="eg">Sugar is normal unless the order says otherwise.<br>e.g. <b>Kopi-C siew dai peng</b> = coffee, evaporated milk, less sugar, iced.</p>
-  <p class="hint"><kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>↵</kbd> serve · <kbd>⌫</kbd> pour away · <kbd>D</kbd>/<kbd>T</kbd>/<kbd>E</kbd> drinks, toast, eggs · <kbd>C</kbd> clear table · <kbd>L</kbd> this sheet · <kbd>P</kbd> pause</p>`;
+  <section><h4>Drink</h4><dl>${row("Kopi", "coffee")}${row("Teh", "tea")}${row("Milo", "chocolate malt")}${row("Yuan Yang", "half kopi, half teh")}</dl></section>
+  <section><h4>Milk</h4><dl>${row("(plain)", "condensed milk")}${row("-C", "evaporated milk")}${row("-O", "no milk")}</dl></section>
+  <section><h4>Sugar</h4><dl>${row("kosong", "0 spoons")}${row("siew dai", "1 spoon")}${row("(plain)", "2 spoons")}${row("ga dai", "3 spoons")}</dl></section>
+  <section><h4>Hot or iced</h4><dl>${row("(plain)", "hot")}${row("peng", "add ice")}</dl></section>
+  <p class="eg"><b>Kopi-C siew dai peng</b><br>coffee · evaporated milk · 1 spoon · ice</p>
+  <p class="keys">Hold a pot or can over the cup to pour. Keys are on the labels.<br><kbd>Enter</kbd> serve · <kbd>⌫</kbd> pour away · <kbd>V</kbd> view · <kbd>C</kbd> clear table · <kbd>P</kbd> pause</p>`;
 document.getElementById("ui").append(el);
 
 let autoDay = null;

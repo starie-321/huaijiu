@@ -22,8 +22,8 @@ export function showTitle(hasSave) {
     <p>You are the towkay. Brew the kopi, keep the uncles happy, and keep the shop running.</p>
     <div class="actions">${hasSave ? '<button class="btn alt" id="btn-continue">Continue</button>' : ""}
     <button class="btn" id="btn-new">New game</button></div>
-    <p style="font-size:13px">Click anywhere to start the music · keys 1–4 and Enter at the prep station · P to pause</p>
-    <p class="ver">Version 2 · prep station update</p></div>`;
+    <p style="font-size:13px">Click anywhere to start the music · hold a pot over the cup to pour · Enter serves · V switches view · P pauses</p>
+    <p class="ver">Version 3 · first-person counter</p></div>`;
 }
 on("title", ({ hasSave }) => showTitle(hasSave));
 

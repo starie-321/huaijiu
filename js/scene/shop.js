@@ -72,14 +72,16 @@ export function buildShop(scene) {
   const hand = box(0.04, 0.26, 0.02, "#2a1a10", { out: 0 }); hand.geometry.translate(0, 0.11, 0); at(hand, 0, 0.05, 0);
   const handPivot = new THREE.Group(); handPivot.rotation.x = -Math.PI / 2; handPivot.add(hand); clock.add(handPivot);
   anim.clockHand = handPivot;
-  // tear-off day calendar (日历): Day 1 is Monday 1 July 1968; a new page each game day
+  // tear-off day calendar (日历): same dates as the ledger calendar (engine/events.py: 5-day months,
+  // day 1 = 1 Nov 1968, a Friday); a new page each game day
   const calCanvas = document.createElement("canvas"); calCanvas.width = 256; calCanvas.height = 360;
   const calTex = new THREE.CanvasTexture(calCanvas); calTex.colorSpace = THREE.SRGBColorSpace; calTex.anisotropy = 8;
   const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const WK = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
   const WKZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
   const drawCal = (day) => {
-    const d = new Date(1968, 6, day); // month 6 = July; day 1 -> 1 July 1968
+    const idx = Math.floor((day - 1) / 5), mon = (10 + idx) % 12, yr = 1968 + Math.floor((10 + idx) / 12);
+    const d = { getMonth: () => mon, getFullYear: () => yr, getDate: () => ((day - 1) % 5) + 1, getDay: () => (day + 4) % 7 };
     const g = calCanvas.getContext("2d"), w = 256, sun = d.getDay() === 0, ink = sun ? "#c8231c" : "#1d1d1d";
     g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, w, 360);
     g.fillStyle = "#c8231c"; g.fillRect(0, 0, w, 74);
@@ -122,6 +124,7 @@ export function buildShop(scene) {
   for (let i = 0; i < 5; i++) counter.add(at(cyl(0.09, 0.09, 0.18, i % 2 ? "#e04a3a" : "#2f6fb0", { out: 0.06 }), -0.3 + i * 0.22, 1.29, 0.38));
   for (let i = 0; i < 4; i++) for (let j = 0; j <= i % 2; j++) counter.add(at(cyl(0.08, 0.06, 0.12, "#fff", { out: 0.06 }), 0.25 + i * 0.2, 1.27 + j * 0.13, -0.3));
   at(counter, -4.5, 0, -3.6); scene.add(counter);
+  anim.counterProps = counter.children.slice(3); // hidden in the first-person view, which has its own
   scene.add(at(box(4, 0.08, 0.4, "#7a4a2a"), -4.5, 2.3, -4.7));
   for (let i = 0; i < 8; i++) scene.add(at(cyl(0.14, 0.14, 0.32, ["#e9a10f", "#f4efe3", "#b5562f", "#8fd3bd"][i % 4], { out: 0.06 }), -6.1 + i * 0.45, 2.5, -4.7));
 

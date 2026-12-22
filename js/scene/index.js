@@ -6,6 +6,8 @@ import { buildShop } from "./shop.js";
 import { World } from "./world.js";
 import { createLighting } from "./lighting.js";
 import { createEvents } from "./events.js";
+import { createCounter } from "./counter.js";
+import { live } from "../prepstate.js";
 
 const container = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -24,7 +26,7 @@ controls.target.set(-0.3, 0.9, 1.2);
 Object.assign(controls, { enableDamping: !matchMedia("(prefers-reduced-motion: reduce)").matches, enablePan: false, enableZoom: false, maxPolarAngle: 1.25, minPolarAngle: 0.5, minAzimuthAngle: 0.1, maxAzimuthAngle: 1.45 });
 
 // Auto-framing: fit the whole shop into the part of the window the panels leave free (between the
-// HUD column, the ticket rail and the prep station), whatever the screen size or camera angle.
+// HUD column, the ticket rail and the cup card), whatever the screen size or camera angle.
 const SHOP_PTS = [];
 for (const x of [-7, 7]) for (const z of [-5, 9.1]) SHOP_PTS.push(new THREE.Vector3(x, 0, z));
 SHOP_PTS.push(new THREE.Vector3(-7, 4.2, -5), new THREE.Vector3(7, 4.2, -5), new THREE.Vector3(-7, 4.2, 9.1), new THREE.Vector3(0, 4.6, -5));
@@ -33,9 +35,9 @@ function measureFree() {
   const vis = (id) => { const el = document.getElementById(id); return el && !el.hidden ? el.getBoundingClientRect() : null; };
   const hud = vis("hud"), rail = vis("rail"), brew = vis("brew"), cheat = vis("cheat");
   freeRect.l = Math.max(hud ? hud.right : 0, cheat ? cheat.right : 0) + 8;
-  freeRect.r = (brew ? brew.left : innerWidth) - 8;
+  freeRect.r = innerWidth - 8;
   freeRect.t = rail ? rail.bottom + 4 : 10;
-  freeRect.b = innerHeight - 6;
+  freeRect.b = (brew ? brew.top : innerHeight) - 6; // the cup card sits at the bottom
   // with only the HUD on the left, the space below it may frame the shop bigger
   if (hud && !cheat) {
     const alt = { l: 8, r: freeRect.r, t: Math.max(hud.bottom, rail ? rail.bottom : 0) + 4, b: freeRect.b };
@@ -72,6 +74,22 @@ const shop = buildShop(scene);
 const world = new World(scene, window.__hjk?.speed || 1);
 world.shop = shop;
 lighting.setTime(360);
+const counter = createCounter(scene);
+
+// Two views: the towkay's own first-person view over the counter (while the shop is open), and the
+// overview of the whole shop (V or the HUD button switches; briefing and ledger always use the overview).
+let fp = false;
+const view = () => (fp ? counter.cam : cam);
+function setView() {
+  const want = last?.phase === "open" && live.view === "counter";
+  if (want === fp) return;
+  fp = want;
+  counter.setActive(fp);
+  controls.enabled = !fp;
+  shop.counterProps?.forEach((o) => (o.visible = !fp));
+  document.body.classList.toggle("fpv", fp);
+}
+on("view", (v) => { live.view = v || (live.view === "counter" ? "shop" : "counter"); setView(); });
 
 const extras = []; // per-frame hooks for event decor etc.
 let last = null, t = 0;
@@ -86,6 +104,7 @@ on("snapshot", (snap) => {
   if (snap.upgrades) shop.setUpgrades(snap.upgrades);
   if (snap.stalls) shop.setStalls(snap.stalls.slots, snap.stalls.unlocked);
   for (const fn of extras) fn.update?.(snap);
+  setView();
 });
 // Adaptive quality: on slow GPUs, step the render resolution down (and finally soften shadows)
 // until frames take under ~40 ms, so the UI stays responsive.
@@ -109,6 +128,9 @@ on("frame", (dt) => {
   shop.update(t, dt, last?.minute);
   world.frame(dt);
   for (const fn of extras) fn.frame?.(dt, t);
+  counter.frame(dt);
+  if (world.towkay) world.towkay.mesh.visible = !fp; // you are the towkay
+  if (fp) { renderer.render(scene, counter.cam); return; }
   controls.update();
   if ((measureT -= dt) <= 0) { measureT = 0.5; measureFree(); } // panels can change size (rail, cheat-sheet)
   frameShop();
@@ -119,7 +141,8 @@ on("brewing", () => { world.brewing = 1.6; });
 const ray = new THREE.Raycaster();
 export function pickTable(clientX, clientY) {
   const ndc = new THREE.Vector2((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, cam);
+  if (counter.hit(clientX, clientY)) return null; // a press on the counter, not a table
+  ray.setFromCamera(ndc, view());
   const tops = world.tables.map((g) => g.userData.top);
   const hit = ray.intersectObjects(tops, false)[0];
   return hit ? hit.object.userData.tableId : null;
@@ -127,23 +150,26 @@ export function pickTable(clientX, clientY) {
 export function anchor(customerId) {
   const v = world.headOf(customerId);
   if (!v) return null;
-  v.project(cam);
+  v.project(view());
+  if (v.z > 1) return null; // behind the camera
   return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
 }
 export function tableAnchor(id) {
   const g = world.tables[id];
   if (!g) return null;
-  const v = g.position.clone(); v.y += 1.2; v.project(cam);
+  const v = g.position.clone(); v.y += 1.2; v.project(view());
+  if (v.z > 1) return null;
   return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
 }
 export function addExtra(obj) { extras.push(obj); }
 addExtra(createEvents(scene, world));
-export const sceneApi = { scene, cam, shop, world, lighting, pickTable, anchor, tableAnchor, addExtra, quality,
+export const sceneApi = { scene, cam, counter, get fp() { return fp; }, shop, world, lighting, pickTable, anchor, tableAnchor, addExtra, quality,
   debugCounts: () => ({ customers: world.customers.size, helpers: world.helpers.length, tables: world.tables.length }) };
 if (window.__hjk) window.__hjk.scene = sceneApi;
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
+  counter.resize();
   measureFree();
   frameShop();
 });

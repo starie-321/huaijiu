@@ -31,7 +31,7 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 @keyframes fill{0%{height:5%}90%{height:85%}100%{height:85%}}
 
 /* toasts */
-#toasts{position:absolute;left:calc((100vw - var(--col)) / 2);bottom:22px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center}
+#toasts{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center}
 .toast{background:var(--kopi);color:var(--paper);padding:8px 16px;border-radius:10px;font-weight:800;animation:toast 2.6s forwards}
 @keyframes toast{0%{opacity:0;transform:translateY(10px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 
@@ -58,7 +58,7 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 .icon-btn{flex:1;font:800 13px Nunito;border:2px solid var(--kopi);background:#fff;border-radius:8px;min-height:34px;cursor:pointer}
 .icon-btn[aria-pressed=true]{background:var(--kopi);color:var(--paper)}
 /* ticket rail */
-#rail{position:absolute;top:14px;left:calc(var(--hudw) + 26px);right:calc(var(--col) + 26px);display:flex;gap:8px;padding:8px 10px 12px;background:var(--kopi);border-radius:0 0 14px 14px;overflow-x:auto;min-height:86px;scroll-snap-type:x proximity}
+#rail{position:absolute;top:14px;left:calc(var(--hudw) + 26px);right:14px;display:flex;gap:8px;padding:8px 10px 12px;background:var(--kopi);border-radius:0 0 14px 14px;overflow-x:auto;min-height:86px;scroll-snap-type:x proximity}
 #rail .ticket{scroll-snap-align:start}
 #rail:empty::before{content:"No orders yet — waiting for customers…";color:#d9c7a3;font-weight:800;align-self:center;padding:0 10px}
 .ticket{flex:none;background:var(--paper);width:142px;padding:7px 10px 9px;border-radius:4px;transform:rotate(var(--r));box-shadow:0 3px 0 #0004;cursor:pointer;border:3px solid transparent;text-align:left;font:inherit;color:inherit}
@@ -68,47 +68,13 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 .pat{height:7px;background:#e6d6b5;border-radius:4px;overflow:hidden}.pat i{display:block;height:100%;transition:width .3s}
 /* prep station: right column at every screen size */
 :root{--col:clamp(272px,25vw,350px);--hudw:clamp(196px,17vw,224px)}
-#brew{position:absolute;right:14px;top:14px;width:var(--col);padding:10px 12px;max-height:calc(100vh - 28px);overflow:hidden}
-#brew h2{font-size:22px;color:var(--kopi);display:flex;align-items:center;justify-content:space-between}
-#brew .hint-tog{flex:0 0 auto;font-size:12px;min-height:28px;padding:0 10px}
-#brew .tgt{font-weight:800;color:var(--muted);min-height:44px;font-size:14px;line-height:1.3;margin:6px 0 4px}
-#brew .tgt b{color:var(--ink)}
-#brew .tgt .ord{display:block;font-family:"Lilita One";font-size:20px;color:var(--red);line-height:1.1}
-.prep-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:6px}
-.prep-tabs button{position:relative;font:800 12px Nunito;border:2px solid var(--kopi);border-radius:10px;background:#fff;padding:3px 2px;cursor:pointer;min-height:44px;display:flex;flex-direction:column;align-items:center;line-height:1.1;color:var(--ink)}
-.prep-tabs button span{font-size:18px}
-.prep-tabs button.on{background:var(--kopi);color:var(--paper)}
-.prep-tabs button.cooking{box-shadow:0 0 0 3px var(--amber);animation:pulse 1s infinite alternate}
-.prep-tabs .cnt{position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;border-radius:999px;font:800 11px Nunito;font-style:normal;min-width:20px;height:20px;line-height:20px;border:2px solid var(--kopi)}
 @keyframes pulse{to{box-shadow:0 0 0 5px #e9a10f66}}
-.stage{background:radial-gradient(ellipse at 50% 85%,#e9d3a8 0 45%,#f6e8c8 46%);border:2px solid #c9a46a;border-radius:12px;height:172px;display:grid;place-items:center;overflow:hidden}
-.stage svg{height:164px;width:auto;overflow:visible}
-.stage .stream{opacity:0;transform-origin:top;transform:scaleY(0)}
-.stage .stream.on,.stage .milkstream.on{opacity:1;animation:streamIn .7s ease-out forwards}
-.stage .milkstream{opacity:0;transform-origin:top}
 @keyframes streamIn{0%{transform:scaleY(0)}30%{transform:scaleY(1)}85%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
-.stage .liquid{transition:y .6s ease-out,height .6s ease-out,fill .4s}
-.stage .grain{animation:grain .6s ease-in forwards}
 @keyframes grain{to{transform:translateY(90px);opacity:0}}
-.stage .steam path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:.8;animation:steam 2.2s ease-in-out infinite}
-.stage .steam path:nth-child(2){animation-delay:.7s}.stage .steam path:nth-child(3){animation-delay:1.4s}
 @keyframes steam{0%{transform:translateY(8px);opacity:0}40%{opacity:.85}100%{transform:translateY(-14px);opacity:0}}
-.stage .ice{animation:drop .35s ease-in}
 @keyframes drop{from{transform:translateY(-60px)}}
-.stage .smoke circle{fill:#555;opacity:.45;animation:steam 1.6s infinite}
-.stage .kaya{animation:spread .6s ease-out}
 @keyframes spread{from{transform:scaleX(0);transform-origin:62px 0}}
-#brew.busy .stage svg{animation:wobble .35s ease-in-out infinite alternate}
 @keyframes wobble{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
-.prep-steps{display:flex;gap:3px;list-style:none;padding:0;margin:8px 0 4px;counter-reset:s}
-.prep-steps li{flex:1;text-align:center;font:800 11px Nunito;color:var(--muted);border-bottom:4px solid #e6d6b5;padding-bottom:2px}
-.prep-steps li.done{color:var(--green);border-color:var(--green)}
-.prep-steps li.cur{color:var(--red);border-color:var(--red)}
-.prep-q{font-family:"Lilita One";font-size:18px;color:var(--kopi);margin:4px 0}
-.prep-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.prep-opts.n1,.prep-opts.n3{grid-template-columns:1fr}
-.prep-opts.n3 .opt{min-height:42px;flex-direction:row;align-items:baseline;gap:8px;padding-right:28px}
-.prep-opts.n3 .opt kbd{top:50%;transform:translateY(-50%)}
 .opt{position:relative;border:3px solid var(--kopi);background:#fff;border-radius:12px;padding:6px 6px 6px 8px;cursor:pointer;min-height:56px;text-align:left;font:inherit;color:var(--ink);box-shadow:0 3px 0 var(--kopi);display:flex;flex-direction:column;justify-content:center}
 .opt b{font-family:"Lilita One";font-weight:400;font-size:18px;line-height:1.05}
 .opt small{font-size:11px;font-weight:800;color:var(--muted)}
@@ -119,10 +85,6 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 .opt.hint{border-style:dashed;border-color:var(--green);background:#eef7ea}
 .opt.big{min-height:64px;align-items:center;text-align:center;background:var(--amber)}
 .opt.big b{font-size:22px}
-#brew.busy .opt,#brew.busy .prep-act .btn{pointer-events:none;opacity:.6}
-.prep-act{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;margin-top:10px}
-.prep-act .btn{font-size:17px;padding:6px 8px}
-.prep-act kbd{font-size:10px;color:var(--kopi);vertical-align:middle}
 /* bubbles */
 .bubble{position:absolute;padding:6px 10px;max-width:220px;font-weight:800;font-size:14px;transform:translate(-50%,-100%);background:var(--paper);border:3px solid var(--kopi);border-radius:12px;animation:pop .2s}
 .bubble:after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--kopi)}
@@ -175,11 +137,6 @@ button:focus-visible,.chip:focus-visible{outline:3px solid var(--amber);outline-
 #cheat{position:absolute;left:14px;top:200px;width:var(--hudw);padding:8px 10px;font-size:12px;z-index:5;overflow:hidden}
 #cheat .cheat-head{display:flex;justify-content:space-between;align-items:center}
 #cheat h3{margin:0;color:var(--green);font-size:18px}
-#cheat table{width:100%;border-collapse:collapse;margin:6px 0}
-#cheat th{text-align:left;color:var(--red);padding:2px 6px 2px 0;white-space:nowrap}
-#cheat td{padding:2px 0;font-weight:700}
-#cheat tr.sep th,#cheat tr.sep td{border-top:1px dashed #c9a46a;padding-top:4px}
-#cheat .eg{margin:4px 0;font-weight:700}
 kbd{border:2px solid var(--kopi);border-radius:4px;padding:0 4px;background:#fff;font:800 12px Nunito}
 
 /* coach marks */
@@ -198,9 +155,42 @@ kbd{border:2px solid var(--kopi);border-radius:4px;padding:0 4px;background:#fff
 .bubble.has-emote{padding-left:30px}
 .bubble .emote{position:absolute;left:-12px;top:-14px;font-size:26px;animation:emote .5s ease-out}
 @keyframes emote{from{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.3)}}
-@media (max-width:1280px){.prep-act kbd,.opt kbd{display:none}.prep-act .btn{font-size:16px}}
 /* ledger lines: label takes the free space, controls keep their size, so prices line up */
 .line>span:first-child{flex:1 1 auto;min-width:0}
 .line .q{flex:0 0 auto;justify-content:flex-end}
 .line.upg button{min-width:96px}
 .title-card .ver{font-size:11px;color:var(--muted);margin:4px 0 0}
+
+/* ---------- first-person counter: item labels and the cup card */
+#fp-labels{position:absolute;inset:0;pointer-events:none;z-index:1}
+.fp-label{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(255,248,232,.92);border:2px solid var(--kopi);font:800 12px Nunito;color:var(--ink);white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.fp-label kbd{font:800 10px Nunito;background:var(--kopi);color:var(--paper);border-radius:5px;padding:0 4px;border:0}
+.fp-label .s{font-weight:700;color:var(--muted)}
+.fp-label .s:empty{display:none}
+.fp-label.hint{border-color:var(--green);background:#e5f6ea;box-shadow:0 0 0 3px rgba(31,107,79,.35);animation:pulse 1s infinite alternate}
+.fp-label.off{opacity:.55;text-decoration:line-through}
+#brew{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100vw - 2 * var(--hudw) - 60px));min-width:320px;padding:8px 12px 10px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"for tools" "gauge gauge" "in in";gap:4px 10px;align-items:center}
+#brew .for{grid-area:for;font-weight:800;font-size:14px;color:var(--muted);line-height:1.25}
+#brew .for b{color:var(--ink)}
+#brew .for .ord{font-family:"Lilita One";font-size:19px;color:var(--red);font-weight:400}
+#brew .tools{grid-area:tools;display:flex;gap:6px}
+#brew .tools .icon-btn{flex:0 0 auto;font-size:12px;min-height:30px;padding:0 10px;white-space:nowrap}
+#brew .gauge{grid-area:gauge;position:relative;height:14px;border-radius:7px;background:#efe3c8;border:2px solid var(--kopi);overflow:hidden}
+#brew .gauge i{position:absolute;top:0;bottom:0}
+#brew .gauge .band{left:var(--band0);width:calc(var(--band1) - var(--band0));background:rgba(47,154,90,.28)}
+#brew .gauge .line{left:var(--line);width:2px;background:var(--red)}
+#brew .gauge .fill{left:0;background:#8a5a34;transition:width .08s linear}
+#brew .gauge .fill.ok{background:var(--green)}
+#brew .gauge .fill.over{background:var(--red)}
+#brew .in{grid-area:in;font-weight:700;font-size:13px;color:var(--ink)}
+#brew.mini{grid-template-areas:"for tools"}
+#brew.mini .gauge,#brew.mini .in{display:none}
+/* ---------- lingo card */
+#cheat section{margin-top:6px}
+#cheat h4{margin:0 0 2px;font:800 11px Nunito;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid #e3cfa6;padding-bottom:2px}
+#cheat dl{display:grid;grid-template-columns:76px 1fr;gap:1px 8px;margin:0}
+#cheat dt{font-weight:800;color:var(--red);white-space:nowrap}
+#cheat dd{margin:0;font-weight:700}
+#cheat .keys{margin:8px 0 0;font-weight:700;color:var(--muted);line-height:1.6}
+#cheat kbd{font:800 10px Nunito;background:#fff;border:1.5px solid var(--kopi);border-radius:4px;padding:0 4px}
+#cheat .eg{margin:8px 0 0;padding:6px 8px;background:#f6ecd6;border-radius:8px;font-weight:700;line-height:1.35}

@@ -11,10 +11,11 @@ There are no model, texture or audio files: everything is built in code.
 **New here? See [QUICKSTART.md](QUICKSTART.md)**: double-click `start.bat` (Windows) or run `./start.sh` (Mac/Linux).
 
 ## How to play
-- **Day (6am–6pm, about 13 real minutes):** orders appear as tickets across the top. Click a ticket and the
-  **Prep station** on the right switches to it. Build a drink step by step (base, milk, sugar, hot or iced) and
-  watch it fill the cup, then **Serve**. Kaya toast browns on the grill (take it off when golden), soft-boiled
-  eggs cook on a timer ring (take them out when it turns green).
+- **Day (6am–6pm, about 13 real minutes):** you see the shop through the towkay's eyes, from behind the
+  counter. Orders appear as tickets across the top. Hold a pot or can to lift it over the cup and pour (milk
+  first, then kopi, teh or Milo up to the red line), tap the sugar jar per spoon, tap the ice box for peng,
+  then ring the bell. Kaya toast browns on the charcoal grill and soft-boiled eggs need 5–7 seconds in the pot.
+  **V** switches to an overview of the whole shop.
 - Ah Boy (and any waiters you hire) carry each order to the table, and the customer reacts when it arrives.
 - Customers also order dishes from the hawker stalls. The hawker cooks and walks the plate over, and you take a cut.
 - Wrong drinks or slow service drain patience. Angry customers hurt your reputation.
@@ -28,9 +29,9 @@ There are no model, texture or audio files: everything is built in code.
 ### Lingo
 | Word | Means |
 |---|---|
-| Kopi / Teh | coffee / tea, with condensed milk and sugar |
-| -O / -C | no milk / evaporated milk |
-| siew dai / ga dai / kosong | less sugar / more sugar / no sugar |
+| Kopi / Teh / Milo / Yuan Yang | coffee / tea / chocolate malt / half coffee, half tea |
+| (nothing) / -C / -O | condensed milk / evaporated milk / no milk |
+| kosong / siew dai / (nothing) / ga dai | 0 / 1 / 2 / 3 spoons of sugar |
 | peng | iced |
 
 The cheat-sheet opens automatically on days 1–3 (press **L** any time).
@@ -38,15 +39,17 @@ The cheat-sheet opens automatically on days 1–3 (press **L** any time).
 ### Controls
 | Key | Action |
 |---|---|
-| 1–4 | choose an option at the prep station |
-| Enter | serve |
-| Backspace | pour away / bin it |
-| D / T / E / K | drinks / toast / eggs / mooncake station |
-| M | mute |
-| L | lingo cheat-sheet |
+| Hold mouse on a pot or can | pour into the cup |
+| Hold 1–5 | pour kopi / teh / Milo / condensed / evaporated |
+| S / I | sugar spoon / ice |
+| Enter | ring the bell to serve |
+| Backspace | pour the cup away |
+| T / E / K | next step: toast / eggs / mooncake |
+| V | counter view / whole-shop view (drag to turn it) |
 | C | clear a dirty table |
+| L | lingo cheat-sheet |
+| M | mute |
 | P / Esc | pause |
-| Mouse drag | turn the view (the shop always fits the screen) |
 
 Mute and volume are under **Sound** in the HUD.
 

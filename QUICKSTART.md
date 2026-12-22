@@ -20,20 +20,25 @@ Manual alternative: run `python3 -m http.server 8000` in this folder, then open 
 ## 2. Your first day
 
 1. Click **New game**, then **Open shop**. Click anywhere to turn on the music.
-2. **Orders** appear as tickets along the top. Click one. The **Prep station** on the right switches to it.
-3. Build the drink one step at a time, picking what the ticket says:
+2. You stand behind the counter, looking out at the shop. **Orders** appear as tickets along the top.
+   Click one to make it next.
+3. Make the drink like a real kopitiam uncle:
+   - **Hold** a pot or can on the counter: it lifts over the cup and pours. Let go to stop.
+     Milk first (condensed **SUSU** can, or evaporated **CARNATION** can), then kopi, teh or Milo up to the
+     **red line** in the cup (the gauge under the counter turns green when it's right; overfilling spills).
+   - Tap the **sugar** jar once per spoon, and the **ice** box for peng.
+   - Ring the **bell** to serve. Ah Boy carries it to the table. Made a mistake? Tap the **sink** to pour it away.
 
-   | Order says | Pick |
+   | Order says | Do |
    |---|---|
-   | **Kopi** / **Teh** / **Milo** / **Yuan Yang** | the base |
-   | **-O** / **-C** (nothing = condensed milk) | milk: none / evaporated |
-   | **siew dai** / **ga dai** / **kosong** | sugar: less / more / none |
-   | **peng** | iced |
+   | **Kopi** / **Teh** / **Milo** / **Yuan Yang** | pour coffee / tea / Milo / half coffee, half tea |
+   | (nothing) / **-C** / **-O** | condensed milk / evaporated milk / no milk |
+   | **kosong** / **siew dai** / (nothing) / **ga dai** | 0 / 1 / 2 / 3 spoons of sugar |
+   | **peng** | add ice |
 
-   e.g. **Kopi-C siew dai peng** = Kopi, -C, Siew dai, Peng. On days 1–3 the right choice has a dashed green outline
-   (turn **Hints** on or off any time). Then press **Serve**, and Ah Boy carries it to the table.
-4. **Kaya toast:** put bread on the grill and take it off when golden brown, spread kaya, serve.
-   **Soft eggs:** crack them, take them out when the timer ring turns green, add soy sauce, serve.
+   On days 1–3 the labels of what the selected order still needs glow green (turn **Hints** on or off any time).
+4. **Kaya toast:** tap the grill to put bread on, tap again when it's golden brown, tap for kaya, tap to serve.
+   **Soft eggs:** tap the pot to boil, tap at 5–7 seconds to take them out, tap for soy sauce, tap to serve.
 5. Customers also order from the hawker stalls. The hawker cooks and delivers; you earn a cut.
 6. **Dirty tables** stop new customers sitting down. Click a table in the shop (or press **C**) to clear it.
 
@@ -54,15 +59,17 @@ Reach **5 stars** to win **Kopitiam of the Year**. Short of money? The Ah Long l
 
 | Key | Action |
 |---|---|
-| 1–4 | choose at the prep station |
-| Enter | serve |
-| Backspace | pour away / bin it |
-| D / T / E | drinks / toast / eggs |
+| Hold mouse on a pot or can | pour into the cup |
+| Hold 1 / 2 / 3 / 4 / 5 | pour kopi / teh / Milo / condensed milk / evaporated milk |
+| S / I | a spoon of sugar / ice |
+| Enter | ring the bell (serve the drink) |
+| Backspace | pour the cup away |
+| T / E / K | next step for toast / eggs / mooncake |
+| V | counter view / whole-shop view |
 | C | clear a dirty table |
 | L | lingo cheat-sheet |
 | P / Esc | pause |
 | M | mute |
-| Mouse drag | turn the view |
 
 The game saves itself in your browser. Choose **Continue** to carry on, even from the middle of a day.
 
