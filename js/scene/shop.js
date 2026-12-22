@@ -72,9 +72,36 @@ export function buildShop(scene) {
   const hand = box(0.04, 0.26, 0.02, "#2a1a10", { out: 0 }); hand.geometry.translate(0, 0.11, 0); at(hand, 0, 0.05, 0);
   const handPivot = new THREE.Group(); handPivot.rotation.x = -Math.PI / 2; handPivot.add(hand); clock.add(handPivot);
   anim.clockHand = handPivot;
-  const calTex = canvasTex(128, 180, (g, w) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, 180); g.fillStyle = "#d7322b"; g.fillRect(0, 0, w, 50); g.fillStyle = "#fff"; g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.fillText("1968", w / 2, 36); g.fillStyle = "#d7322b"; g.font = "bold 70px sans-serif"; g.fillText("日历", w / 2, 135); });
-  const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), new THREE.MeshBasicMaterial({ map: calTex }));
-  cal.rotation.y = Math.PI / 2; at(cal, -6.85, 2.9, -1); scene.add(cal);
+  // tear-off day calendar (日历): Day 1 is Monday 1 July 1968; a new page each game day
+  const calCanvas = document.createElement("canvas"); calCanvas.width = 256; calCanvas.height = 360;
+  const calTex = new THREE.CanvasTexture(calCanvas); calTex.colorSpace = THREE.SRGBColorSpace; calTex.anisotropy = 8;
+  const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const WK = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const WKZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  const drawCal = (day) => {
+    const d = new Date(1968, 6, day); // month 6 = July; day 1 -> 1 July 1968
+    const g = calCanvas.getContext("2d"), w = 256, sun = d.getDay() === 0, ink = sun ? "#c8231c" : "#1d1d1d";
+    g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, w, 360);
+    g.fillStyle = "#c8231c"; g.fillRect(0, 0, w, 74);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 30px serif";
+    g.fillText(`${MON[d.getMonth()]} ${d.getFullYear()}`, w / 2, 34);
+    g.font = "20px serif"; g.fillText(`${d.getFullYear()}年 ${d.getMonth() + 1}月`, w / 2, 62);
+    g.fillStyle = ink; g.font = "bold 150px serif"; g.fillText(String(d.getDate()), w / 2, 220);
+    g.font = "bold 26px serif"; g.fillText(WK[d.getDay()], w / 2, 262);
+    g.font = "26px serif"; g.fillText(WKZH[d.getDay()], w / 2, 296);
+    g.strokeStyle = "#d8d0c0"; g.lineWidth = 2; g.beginPath(); g.moveTo(24, 318); g.lineTo(w - 24, 318); g.stroke();
+    g.fillStyle = "#7a6a58"; g.font = "16px serif"; g.fillText("懷舊咖啡店 · HUAI JIU KOPITIAM", w / 2, 344);
+    calTex.needsUpdate = true;
+  };
+  drawCal(1);
+  const calPad = new THREE.Group();
+  calPad.add(at(box(0.56, 0.78, 0.06, "#e9e2d2", { out: 0.03 }), 0, 0, -0.03)); // pad of remaining pages
+  calPad.add(at(box(0.6, 0.08, 0.08, "#8a1a14", { out: 0.03 }), 0, 0.4, 0)); // binding strip
+  const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.73), new THREE.MeshBasicMaterial({ map: calTex }));
+  at(cal, 0, -0.02, 0.005); calPad.add(cal);
+  calPad.scale.setScalar(1.5); calPad.rotation.y = Math.PI / 2; at(calPad, -6.82, 2.9, -1); scene.add(calPad);
+  let calDay = 1;
+  anim.setDay = (day) => { if (day && day !== calDay) { calDay = day; drawCal(day); } };
 
   // drinks counter (back-left)
   const counter = new THREE.Group();
@@ -116,30 +143,107 @@ export function buildShop(scene) {
     const cm = M(col);
     g.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.08), [cm, cm, cm, cm, texMat(st), cm]), 0, 2.7, 0.4));
     const steams = [];
-    let hawker = null, look = null;
+    let hawker = null, look = null, props = {};
     if (!open) {
       for (let k = 0; k < 5; k++) g.add(at(box(2.2, 0.16, 0.04, "#a9a296", { out: 0 }), 0, 1.25 + k * 0.2, 0.42)); // shutters
     } else {
-      g.add(at(cyl(0.3, 0.22, 0.25, kind === "char_kway_teow" ? "#2a2a2a" : "#c7c7c2"), -0.5, 1.2, 0));
-      if (kind === "chicken_rice") {
-        for (let k = 0; k < 3; k++) { const ch = sph(0.13, "#f3d39a", { out: 0.06 }); ch.scale.set(1.4, 0.8, 1); g.add(at(ch, 0.3 + k * 0.18, 1.55, -0.3)); }
-        g.add(at(box(0.7, 0.04, 0.04, "#7a4a2a", { out: 0 }), 0.5, 1.7, -0.3));
-      }
-      if (kind === "satay") {
+      // counter top is at y≈1.08; the hawker stands behind it at z=-0.75, facing the shop
+      const T = 1.08;
+      if (kind === "char_kway_teow") {
+        // gas burner on a steel stand, roaring flame, black wok of flat noodles, cockles and bean sprouts
+        g.add(at(cyl(0.26, 0.3, 0.14, "#4a4a4a"), -0.45, T + 0.07, -0.15));
+        const flames = [];
+        for (let k = 0; k < 7; k++) {
+          const f = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 6), new THREE.MeshBasicMaterial({ color: k % 2 ? "#ffb21a" : "#ff5a12", transparent: true, opacity: 0.9 }));
+          const an = (k / 7) * Math.PI * 2; f.userData.ph = k; at(f, -0.45 + Math.cos(an) * 0.11, T + 0.26, -0.15 + Math.sin(an) * 0.11); g.add(f); flames.push(f);
+        }
+        const wok = new THREE.Group(); at(wok, -0.45, T + 0.36, -0.15); g.add(wok);
+        const bowl = mesh(new THREE.SphereGeometry(0.34, 20, 10, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), "#1c1c1c", { out: 0.03 });
+        bowl.material.side = THREE.DoubleSide; at(bowl, 0, 0.27, 0); wok.add(bowl);
+        wok.add(at(cyl(0.025, 0.025, 0.35, "#5a3a20", { out: 0 }), 0, 0.12, -0.42)).children.at(-1).rotation.x = Math.PI / 2;
+        const noodles = new THREE.Group(); at(noodles, 0, 0.03, 0); wok.add(noodles);
+        for (let k = 0; k < 14; k++) {
+          const n = box(0.14, 0.012, 0.035, k % 4 === 0 ? "#f4f0d0" : "#7a4a22", { out: 0 }); // noodles + bean sprouts
+          n.rotation.y = k * 1.3; at(n, Math.cos(k * 2.1) * 0.12, 0.01 + (k % 3) * 0.01, Math.sin(k * 2.1) * 0.12); noodles.add(n);
+        }
+        for (let k = 0; k < 4; k++) noodles.add(at(sph(0.022, k % 2 ? "#e8c070" : "#3a7a2a", { out: 0 }), Math.cos(k) * 0.08, 0.035, Math.sin(k * 3) * 0.08));
+        // condiments: dark soy, chilli, a plate ready
+        g.add(at(cyl(0.05, 0.05, 0.2, "#2a1a10"), 0.35, T + 0.1, -0.2));
+        g.add(at(cyl(0.08, 0.07, 0.07, "#c8231c"), 0.55, T + 0.035, -0.15));
+        g.add(at(cyl(0.16, 0.12, 0.02, "#fff"), 0.6, T + 0.01, 0.2));
+        props = { flames, wok, noodles };
+      } else if (kind === "chicken_rice") {
+        // glass case with whole roast chickens hanging on hooks
+        const glassM = texMat(null, { color: "#d8f0f4", transparent: true, opacity: 0.3 });
+        g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.8, 0.5), glassM), 0.55, T + 0.4, -0.15));
+        g.add(at(box(0.98, 0.04, 0.52, "#c8231c", { out: 0 }), 0.55, T + 0.82, -0.15));
+        g.add(at(box(0.9, 0.03, 0.03, "#9a9a9a", { out: 0 }), 0.55, T + 0.74, -0.15));
+        for (let k = 0; k < 3; k++) {
+          const ch = new THREE.Group(); at(ch, 0.3 + k * 0.25, T + 0.52, -0.15); g.add(ch);
+          ch.add(at(cyl(0.006, 0.006, 0.18, "#777", { out: 0 }), 0, 0.13, 0)); // hook
+          const bd = sph(0.1, k === 1 ? "#f6e2b0" : "#d99a48", { out: 0.03 }); bd.scale.set(0.9, 1.3, 0.8); ch.add(bd);
+          for (const sx of [-1, 1]) { const leg = cap(0.03, 0.08, k === 1 ? "#f6e2b0" : "#c98a3a", { out: 0 }); at(leg, sx * 0.05, -0.15, 0); leg.rotation.z = sx * 0.3; ch.add(leg); }
+        }
+        // round wooden chopping block with a chicken being cut, rice pot, plates of rice
+        g.add(at(cyl(0.24, 0.24, 0.12, "#b07a46", { out: 0.03 }), -0.25, T + 0.06, -0.1));
+        const cut = new THREE.Group(); at(cut, -0.25, T + 0.14, -0.1); g.add(cut);
+        for (let k = 0; k < 5; k++) { const pc = box(0.06, 0.04, 0.12, k % 2 ? "#f6e2b0" : "#e0b070", { out: 0 }); at(pc, -0.1 + k * 0.05, 0, 0); cut.add(pc); }
+        g.add(at(cyl(0.22, 0.2, 0.3, "#b8b8b4"), -0.8, T + 0.15, -0.15));
+        const rice = sph(0.2, "#fbfaf2", { out: 0 }); rice.scale.y = 0.35; g.add(at(rice, -0.8, T + 0.3, -0.15));
+        for (let k = 0; k < 2; k++) {
+          g.add(at(cyl(0.13, 0.1, 0.02, "#fff"), -0.6 + k * 0.32, T + 0.01, 0.25));
+          const r = sph(0.07, "#fbfaf2", { out: 0 }); r.scale.y = 0.6; g.add(at(r, -0.62 + k * 0.32, T + 0.05, 0.25));
+          g.add(at(box(0.1, 0.03, 0.06, "#f6e2b0", { out: 0 }), -0.53 + k * 0.32, T + 0.04, 0.25));
+          g.add(at(cyl(0.025, 0.025, 0.02, "#2a7a2a", { out: 0 }), -0.5 + k * 0.32, T + 0.04, 0.3)); // cucumber
+        }
+        props = { cut };
+      } else if (kind === "popiah") {
+        // tray of fillings: braised turnip, lettuce, egg, bean sprouts, peanuts, chilli; stack of skins
+        const fill = [["#d8b878", "turnip"], ["#5fb04a", "lettuce"], ["#f3d23a", "egg"], ["#f4f0d0", "sprouts"], ["#b07a3a", "peanut"], ["#c8231c", "chilli"]];
+        g.add(at(box(1.05, 0.04, 0.42, "#c7c7c2", { out: 0.03 }), 0.45, T + 0.02, -0.2));
+        fill.forEach(([c], k) => {
+          const x = 0.1 + (k % 3) * 0.33, z = -0.3 + Math.floor(k / 3) * 0.2;
+          g.add(at(box(0.3, 0.06, 0.18, "#e8e8e4", { out: 0 }), x, T + 0.06, z));
+          const f = box(0.26, 0.03, 0.14, c, { out: 0 }); g.add(at(f, x, T + 0.09, z));
+        });
+        g.add(at(cyl(0.18, 0.18, 0.08, "#fbf6e8", { out: 0.03 }), -0.75, T + 0.04, -0.15)); // skins
+        g.add(at(box(0.6, 0.03, 0.4, "#b07a46", { out: 0.03 }), -0.25, T + 0.015, -0.1)); // board
+        const skin = mesh(new THREE.CircleGeometry(0.17, 20), "#fbf6e8", { out: 0 }); skin.rotation.x = -Math.PI / 2; at(skin, -0.25, T + 0.035, -0.1); g.add(skin);
+        const filling = box(0.22, 0.04, 0.06, "#d8b878", { out: 0 }); at(filling, -0.25, T + 0.055, -0.04); g.add(filling);
+        const roll = cyl(0.04, 0.04, 0.26, "#fbf6e8", { out: 0.02 }); roll.rotation.z = Math.PI / 2; at(roll, -0.25, T + 0.075, 0.02); g.add(roll);
+        for (let k = 0; k < 3; k++) { const p = cyl(0.04, 0.04, 0.09, "#fbf6e8", { out: 0.02 }); p.rotation.z = Math.PI / 2; at(p, 0.4 + k * 0.1, T + 0.04, 0.25); g.add(p); }
+        props = { skin, filling, roll };
+      } else if (kind === "satay") {
         g.add(at(box(1.0, 0.12, 0.35, "#3a2a20"), 0.4, 1.12, 0.1));
-        for (let k = 0; k < 6; k++) { const sk = box(0.04, 0.03, 0.4, "#8b4a1a", { out: 0 }); at(sk, 0.0 + k * 0.15, 1.22, 0.1); g.add(sk); }
+        const coals = [];
+        for (let k = 0; k < 8; k++) { const c = sph(0.04, "#ff5a12", { out: 0 }); at(c, 0.0 + k * 0.11, 1.19, 0.1); g.add(c); coals.push(c); }
+        for (let k = 0; k < 6; k++) { const sk = box(0.04, 0.03, 0.4, "#8b4a1a", { out: 0 }); at(sk, 0.0 + k * 0.15, 1.24, 0.1); g.add(sk); }
+        props = { coals };
       }
       look = { shirt: kind === "char_kway_teow" ? "#fff" : "#f4e7c5", pants: "#3a3a3a", skin: SKIN[i], shorts: kind === "char_kway_teow" };
       hawker = person(look);
-      at(hawker, 0.2, 0, -0.75); g.add(hawker);
-      for (let k = 0; k < 4; k++) {
+      const hx = kind === "char_kway_teow" ? -0.35 : kind === "satay" ? 0.4 : -0.25;
+      at(hawker, hx, 0, -0.78); g.add(hawker);
+      const hand = hawker.userData.elbows[1];
+      if (kind === "char_kway_teow") { // wok spatula (chan)
+        const sp = new THREE.Group(); sp.add(at(cyl(0.012, 0.012, 0.42, "#8a8a8a", { out: 0 }), 0, -0.2, 0));
+        sp.add(at(box(0.09, 0.008, 0.08, "#9a9a9a", { out: 0 }), 0, -0.42, 0.03)); sp.rotation.x = 1.1; at(sp, 0, -0.27, 0.03); hand.add(sp);
+      } else if (kind === "chicken_rice") { // chopper
+        const cl = new THREE.Group(); cl.add(at(cyl(0.018, 0.018, 0.1, "#3a2a1a", { out: 0 }), 0, 0, 0));
+        cl.add(at(box(0.012, 0.09, 0.17, "#c8c8c8", { out: 0.02 }), 0, -0.02, 0.13)); at(cl, 0, -0.28, 0.03); hand.add(cl);
+      } else if (kind === "satay") { // palm fan
+        const fn = cyl(0.12, 0.12, 0.01, "#d8b878", { out: 0.02 }); fn.rotation.x = Math.PI / 2; at(fn, 0, -0.38, 0.03); hand.add(fn); props.fan = fn;
+      }
+      const steamAt = { char_kway_teow: [-0.45, T + 0.5], chicken_rice: [-0.8, T + 0.35], popiah: [0.1, T + 0.15], satay: [0.4, 1.3] }[kind];
+      const nSteam = kind === "popiah" ? 1 : 4;
+      for (let k = 0; k < nSteam; k++) {
         const sm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.6, depthWrite: false }));
-        sm.userData = { x: -0.5, y0: 1.4, ph: k / 4 }; g.add(sm); steams.push(sm);
+        sm.userData = { x: steamAt[0], y0: steamAt[1], ph: k / nSteam }; g.add(sm); steams.push(sm);
       }
     }
     const [x, z, ry] = SLOT_POS[i];
     g.rotation.y = ry; at(g, x, 0, z);
-    return { group: g, hawker, steams, kind, look, cook: 0 };
+    return { group: g, hawker, steams, kind, look, cook: 0, props, ph: i * 1.7 };
   }
   anim.setStalls = (slots, unlocked) => {
     slots.forEach((kind, i) => {
@@ -215,14 +319,42 @@ export function buildShop(scene) {
     anim.stalls.forEach((s, i) => {
       if (!s?.hawker) return;
       const ud = s.hawker.userData;
-      ud.body.rotation.z = Math.sin(t * 3 + i) * 0.06;
-      if (s.cook > 0) { // cooking an order: tossing the wok / chopping, with extra steam
-        s.cook -= dt;
-        ud.arms[0].rotation.x = -1.1 + Math.sin(t * 11 + i) * 0.45;
-        ud.arms[1].rotation.x = -0.9 + Math.cos(t * 11 + i) * 0.35;
-        s.steams.forEach((sm) => sm.scale.multiplyScalar(1.5));
-        if (s.cook <= 0) ud.arms.forEach((a) => (a.rotation.x = 0));
+      const P = s.props, busy = s.cook > 0, tt = t + s.ph;
+      if (busy) s.cook -= dt;
+      ud.body.rotation.z = 0;
+      ud.body.rotation.x = 0.12; // leaning over the counter
+      ud.head.rotation.x = 0.35;  // eyes on the work
+      if (s.kind === "char_kway_teow") {
+        // always frying; an order makes it a full high-flame toss
+        const sp = busy ? 9 : 5, toss = Math.max(0, Math.sin(tt * sp));
+        P.wok.rotation.x = -toss * (busy ? 0.35 : 0.15); P.wok.position.y = 1.44 + toss * (busy ? 0.06 : 0.02);
+        P.noodles.position.y = 0.03 + toss * (busy ? 0.12 : 0.04); P.noodles.rotation.y += dt * (busy ? 4 : 1.5);
+        P.flames.forEach((f) => { const h = (busy ? 1.6 : 1.0) * (0.75 + 0.35 * Math.sin(tt * 23 + f.userData.ph * 1.7)); f.scale.set(1, h, 1); f.position.y = 1.08 + 0.15 + 0.11 * h; });
+        ud.arm(0, -0.75 - toss * 0.25, -0.6);              // left hand on the wok handle
+        ud.arm(1, -1.0 + Math.sin(tt * sp * 2) * 0.35, -0.7); // spatula stirring
+      } else if (s.kind === "chicken_rice") {
+        // chop, chop: the cleaver lifts and comes down hard on the block
+        const sp = busy ? 7 : 2.2, ph = (tt * sp) % 1, up = ph < 0.7 ? ph / 0.7 : 1 - (ph - 0.7) / 0.3;
+        ud.arm(1, -0.55 - up * 0.9, -0.9 + up * 0.4);
+        ud.arm(0, -0.6, -0.8); // other hand steadies the chicken
+        if (P.cut) P.cut.position.y = 1.22 + (ph > 0.97 ? -0.01 : 0);
+      } else if (s.kind === "popiah") {
+        // lay a skin, spoon on filling, roll it up, set it aside; then again
+        const cyc = busy ? 3.2 : 6, u = (tt % cyc) / cyc;
+        const fillK = Math.min(1, u / 0.35), rollK = Math.max(0, (u - 0.45) / 0.45);
+        P.filling.visible = u > 0.08; P.filling.scale.set(1, 1, 0.4 + fillK * 1.2);
+        P.skin.scale.set(1, 1, 1);
+        P.skin.scale.y = 1 - Math.min(0.9, rollK); // the flat skin shrinks as it rolls up
+        P.roll.visible = rollK > 0.05; P.roll.scale.set(0.6 + rollK * 0.6, 1, 0.6 + rollK * 0.6);
+        P.roll.position.z = -0.2 + rollK * 0.22;
+        if (u < 0.4) { ud.arm(1, -0.9 + Math.sin(tt * 6) * 0.2, -0.6); ud.arm(0, -0.5, -0.8); } // spooning filling
+        else { const r = Math.sin(tt * 10) * 0.12; ud.arm(0, -0.9 + r, -0.6); ud.arm(1, -0.9 - r, -0.6); } // both hands rolling
+      } else if (s.kind === "satay") {
+        ud.arm(1, -0.5, -1.2 + Math.sin(tt * (busy ? 16 : 8)) * 0.4); // fanning the coals
+        ud.arm(0, -0.7, -0.6);
+        P.coals.forEach((c, k) => c.material.color.set(Math.sin(tt * 9 + k) > 0.3 ? "#ffb21a" : "#ff5a12"));
       }
+      if (busy) s.steams.forEach((sm) => sm.scale.multiplyScalar(1.4));
     });
     if (minute != null) anim.clockHand.rotation.y = -((minute / 60) % 12) / 12 * Math.PI * 2;
   };

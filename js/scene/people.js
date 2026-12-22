@@ -1,65 +1,96 @@
-// Chunky cartoon people, chairs, cups and tables.
+// Cartoon people (natural proportions), chairs, cups and tables.
 import * as THREE from "three";
 import { mesh, at, box, cyl, sph, cap } from "./toon.js";
 
 export const SKIN = ["#f2c9a0", "#d9a77a", "#b57f55", "#f6d7b8"];
 
-// A person with standing and seated leg poses. userData: body, standLegs, sitLegs, setPose(), walk(t).
+// A person with natural proportions (about 7 heads tall) and jointed limbs: hips, knees, shoulders
+// and elbows bend, so people walk, sit on chairs, sip, and carry trays. userData: body, arms (shoulder
+// pivots), arm(i, shoulder, elbow), setPose("stand"|"sit"), walk(t), still(), setMood(mood).
+const HIP_Y = 0.9, SEAT_Y = 0.47;
 export function person({ shirt = "#fff", pants = "#3a4a6a", skin = SKIN[0], hair = "#1a1410", bald = false,
   shorts = false, dress = false, s = 1, glasses = false, hat = null } = {}) {
-  const g = new THREE.Group(), body = new THREE.Group();
-  g.add(body);
-  const legCol = shorts ? skin : pants;
-  const standLegs = new THREE.Group(), sitLegs = new THREE.Group();
-  const swing = [];
-  for (const sx of [-0.1, 0.1]) {
-    const pivot = new THREE.Group(); at(pivot, sx, 0.55, 0);
-    pivot.add(at(cap(0.08, 0.3, legCol), 0, -0.2, 0));
-    if (shorts) pivot.add(at(box(0.2, 0.18, 0.22, pants, { out: 0.05 }), 0, 0, 0));
-    standLegs.add(pivot); swing.push(pivot);
-    const thigh = cap(0.08, 0.3, shorts ? pants : legCol); thigh.rotation.x = Math.PI / 2; at(thigh, sx, 0.5, 0.22); sitLegs.add(thigh);
-    sitLegs.add(at(cap(0.075, 0.25, legCol), sx, 0.23, 0.42));
+  const g = new THREE.Group();
+  const rig = new THREE.Group(); g.add(rig); // lowered as a whole when sitting
+  const body = new THREE.Group(); rig.add(body); // upper body: sways and leans
+  const shoe = "#2a2420", O = { out: 0.035 };
+  // legs: hip pivot -> thigh -> knee pivot -> shin -> shoe
+  const hips = [], knees = [];
+  for (const sx of [-0.095, 0.095]) {
+    const hip = new THREE.Group(); at(hip, sx, HIP_Y, 0);
+    const thighCol = dress ? skin : pants;
+    hip.add(at(cap(0.072, 0.3, thighCol, O), 0, -0.21, 0));
+    const knee = new THREE.Group(); at(knee, 0, -0.43, 0); hip.add(knee);
+    knee.add(at(cap(0.058, 0.3, shorts || dress ? skin : pants, O), 0, -0.2, 0));
+    knee.add(at(box(0.1, 0.07, 0.25, shoe, O), 0, -0.42, 0.05));
+    if (shorts) hip.add(at(cyl(0.085, 0.09, 0.22, pants, O), 0, -0.12, 0));
+    rig.add(hip); hips.push(hip); knees.push(knee);
   }
-  g.add(standLegs, sitLegs);
-  const torso = dress ? cyl(0.2, 0.33, 0.62, shirt) : cap(0.22, 0.28, shirt);
-  at(torso, 0, 0.86, 0); body.add(torso);
-  const arms = [];
+  // pelvis, torso, neck, head
+  body.add(at(box(0.31, 0.16, 0.19, dress ? shirt : pants, O), 0, HIP_Y + 0.04, 0));
+  const torso = cyl(0.19, 0.155, 0.5, shirt, O); torso.scale.z = 0.62; at(torso, 0, 1.22, 0); body.add(torso);
+  for (const sx of [-1, 1]) { const sh = sph(0.075, shirt, O); sh.scale.set(1, 0.8, 0.9); body.add(at(sh, sx * 0.19, 1.44, 0)); }
+  body.add(at(box(0.12, 0.05, 0.05, shirt, { out: 0 }), 0, 1.47, 0.07)); // collar
+  if (dress) { const sk = cyl(0.17, 0.27, 0.5, shirt, O); sk.scale.z = 0.8; at(sk, 0, HIP_Y - 0.2, 0); body.add(sk); }
+  body.add(at(cyl(0.048, 0.055, 0.1, skin, { out: 0 }), 0, 1.51, 0));
+  const head = new THREE.Group(); at(head, 0, 1.63, 0); body.add(head);
+  const skull = sph(0.112, skin, O); skull.scale.set(0.9, 1.08, 0.98); head.add(skull);
   for (const sx of [-1, 1]) {
-    const pivot = new THREE.Group(); at(pivot, sx * 0.25, 1.02, 0);
-    const arm = cap(0.065, 0.3, shirt); arm.rotation.z = sx * 0.25; at(arm, sx * 0.03, -0.17, 0); pivot.add(arm);
-    pivot.add(at(sph(0.07, skin), sx * 0.08, -0.4, 0));
-    body.add(pivot); arms.push(pivot);
+    head.add(at(sph(0.022, skin, { out: 0 }), sx * 0.1, 0, -0.005)); // ears
+    head.add(at(sph(0.013, "#1a1010", { out: 0 }), sx * 0.038, 0.012, 0.098)); // eyes
   }
-  body.add(at(sph(0.3, skin), 0, 1.38, 0));
+  const brows = [-1, 1].map((sx) => { const b = box(0.04, 0.009, 0.01, hair === "#cfcfcf" || bald ? "#9a9a9a" : hair, { out: 0 }); at(b, sx * 0.038, 0.042, 0.1); head.add(b); return b; });
+  const nose = mesh(new THREE.ConeGeometry(0.016, 0.04, 8), skin, { out: 0 }); nose.rotation.x = Math.PI / 2; at(nose, 0, -0.01, 0.11); head.add(nose);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: "#6a2a20" }));
+  mouth.rotation.z = Math.PI; at(mouth, 0, -0.05, 0.095); head.add(mouth);
   if (!bald) {
-    const h = mesh(new THREE.SphereGeometry(0.315, 20, 12, 0, Math.PI * 2, 0, 1.35), hair);
-    h.rotation.x = -0.35; at(h, 0, 1.41, -0.02); body.add(h);
-  } else for (const sx of [-1, 1]) body.add(at(sph(0.08, "#d8d8d8", { out: 0 }), sx * 0.27, 1.38, -0.05));
+    const h = mesh(new THREE.SphereGeometry(0.12, 20, 12, 0, Math.PI * 2, 0, 1.25), hair, O);
+    h.scale.set(0.95, 1.05, 1.02); h.rotation.x = -0.3; at(h, 0, 0.025, -0.012); head.add(h);
+    if (dress) head.add(at(sph(0.055, hair, O), 0, 0.03, -0.12)); // bun
+  } else for (const sx of [-1, 1]) head.add(at(sph(0.04, "#cfcfcf", { out: 0 }), sx * 0.09, -0.005, -0.04));
+  if (glasses) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.005, 6, 14), new THREE.MeshBasicMaterial({ color: "#2a1a10" })); at(r, sx * 0.038, 0.012, 0.105); head.add(r); }
+  if (hat) { head.add(at(cyl(0.2, 0.2, 0.015, hat), 0, 0.1, 0)); head.add(at(cyl(0.1, 0.115, 0.08, hat), 0, 0.14, 0)); }
+  // arms: shoulder pivot -> upper arm -> elbow pivot -> forearm -> hand
+  const arms = [], elbows = [];
   for (const sx of [-1, 1]) {
-    body.add(at(sph(0.04, "#1a1010", { out: 0 }), sx * 0.1, 1.4, 0.27));
-    body.add(at(sph(0.05, "#f08a7a", { out: 0 }), sx * 0.17, 1.3, 0.24));
+    const sh = new THREE.Group(); at(sh, sx * 0.215, 1.42, 0);
+    const up = cap(0.048, 0.22, shirt, O); up.rotation.z = sx * 0.06; at(up, sx * 0.01, -0.14, 0); sh.add(up);
+    const el = new THREE.Group(); at(el, sx * 0.015, -0.29, 0); sh.add(el);
+    el.add(at(cap(0.04, 0.2, skin, O), 0, -0.13, 0));
+    el.add(at(sph(0.045, skin, O), 0, -0.27, 0.005));
+    body.add(sh); arms.push(sh); elbows.push(el);
   }
-  if (glasses) for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14), new THREE.MeshBasicMaterial({ color: "#2a1a10" })); at(r, sx * 0.1, 1.41, 0.29); body.add(r); }
-  if (hat) { body.add(at(cyl(0.34, 0.34, 0.03, hat), 0, 1.6, 0)); body.add(at(cyl(0.2, 0.22, 0.16, hat), 0, 1.68, 0)); }
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: "#3a1a10" }));
-  mouth.rotation.z = Math.PI; at(mouth, 0, 1.29, 0.29); body.add(mouth);
   g.scale.setScalar(s);
   const ud = g.userData;
-  Object.assign(ud, { body, standLegs, sitLegs, arms, mouth, pose: "stand" });
+  Object.assign(ud, { body, arms, elbows, hips, knees, mouth, head, pose: "stand" });
+  // shoulder angle (negative = forward/up); elbow bends naturally unless given
+  ud.arm = (i, shoulder, elbow = shoulder < -0.35 ? -0.7 : 0) => { arms[i].rotation.x = shoulder; elbows[i].rotation.x = elbow; };
   ud.setPose = (pose) => {
     ud.pose = pose;
-    standLegs.visible = pose !== "sit";
-    sitLegs.visible = pose === "sit";
-    body.position.y = pose === "sit" ? 0.02 : 0;
-    arms.forEach((a) => (a.rotation.x = pose === "sit" ? -0.7 : 0));
+    const sit = pose === "sit";
+    rig.position.y = sit ? SEAT_Y - HIP_Y : 0;
+    hips.forEach((h) => (h.rotation.x = sit ? -Math.PI / 2 : 0));
+    knees.forEach((k) => (k.rotation.x = sit ? Math.PI / 2 : 0));
+    body.position.y = 0;
+    for (let i = 0; i < 2; i++) ud.arm(i, sit ? -0.55 : 0, sit ? -0.9 : 0); // forearms resting on the table
   };
   ud.walk = (t) => {
-    swing[0].rotation.x = Math.sin(t * 9) * 0.5; swing[1].rotation.x = -Math.sin(t * 9) * 0.5;
-    arms[0].rotation.x = -Math.sin(t * 9) * 0.4; arms[1].rotation.x = Math.sin(t * 9) * 0.4;
-    body.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+    const w = Math.sin(t * 8.5);
+    hips[0].rotation.x = w * 0.45; hips[1].rotation.x = -w * 0.45;
+    knees[0].rotation.x = Math.max(0, w) * 0.7; knees[1].rotation.x = Math.max(0, -w) * 0.7; // the trailing leg bends
+    ud.arm(0, -w * 0.35, -0.25); ud.arm(1, w * 0.35, -0.25);
+    rig.position.y = Math.abs(w) * 0.025;
   };
-  ud.still = () => { swing.forEach((p) => (p.rotation.x = 0)); if (ud.pose !== "sit") arms.forEach((a) => (a.rotation.x = 0)); };
-  ud.setMood = (mood) => { mouth.rotation.z = mood === "angry" ? 0 : Math.PI; mouth.position.y = mood === "angry" ? 1.25 : 1.29; };
+  ud.still = () => {
+    if (ud.pose === "sit") return;
+    hips.forEach((h) => (h.rotation.x = 0)); knees.forEach((k) => (k.rotation.x = 0));
+    rig.position.y = 0; ud.arm(0, 0, 0); ud.arm(1, 0, 0);
+  };
+  ud.setMood = (mood) => {
+    const angry = mood === "angry";
+    mouth.rotation.z = angry ? 0 : Math.PI; mouth.position.y = angry ? -0.062 : -0.05;
+    brows[0].rotation.z = angry ? -0.35 : 0; brows[1].rotation.z = angry ? 0.35 : 0;
+  };
   ud.setPose("stand");
   return g;
 }

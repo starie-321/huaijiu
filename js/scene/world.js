@@ -133,7 +133,7 @@ export class World {
   }
 
   addRunner(actor, home) {
-    const tray = trayMesh(); at(tray, 0.3, 0.86, 0.22); tray.visible = false;
+    const tray = trayMesh(); at(tray, 0.22, 1.08, 0.34); tray.visible = false;
     actor.mesh.userData.body.add(tray);
     actor.walkMul = 1.45;
     this.runners.push({ actor, home, tray, state: "idle", load: [], wait: 0, helper: null });
@@ -254,18 +254,19 @@ export class World {
       }
     }
     this.runFrame(dt, sp); // steps Ah Boy and the waiters
-    for (const h of this.helpers) if (!h.moving && h.clearing) h.mesh.userData.arms[1].rotation.x = -1 + Math.sin(h.t * 8) * 0.4;
+    for (const h of this.helpers) if (!h.moving && h.clearing) h.mesh.userData.arm(1, -0.9 + Math.sin(h.t * 8) * 0.35, -0.5); // wiping
     for (const [id, items] of this.itemsFor) { // sipping and eating
       const a = this.customers.get(id);
       if (!a || a.mesh.userData.pose !== "sit" || !items.length) continue;
       const k = Math.sin(a.t * 0.9 + id * 1.7);
-      a.mesh.userData.arms[1].rotation.x = k > 0.55 ? -1.9 - (k - 0.55) * 0.8 : -0.7;
+      if (k > 0.55) a.mesh.userData.arm(1, -0.75, -1.9 - (k - 0.55) * 0.6); // cup to the lips
+      else a.mesh.userData.arm(1, -0.55, -0.9);
       a.mesh.userData.body.rotation.x = k > 0.55 ? -0.06 : 0;
     }
     this.towkay.step(dt, sp);
     if (this.brewing > 0) {
       this.brewing -= dt;
-      this.towkay.mesh.userData.arms[1].rotation.x = -1.2 + Math.sin(this.towkay.t * 6) * 0.2;
+      this.towkay.mesh.userData.arm(1, -0.8 + Math.sin(this.towkay.t * 6) * 0.15, -0.9);
     }
   }
 
@@ -280,7 +281,7 @@ export class World {
     for (let i = this.jobs.length - 1; i >= 0; i--) if (this.jobs[i].t > 25) this.deliver(this.jobs.splice(i, 1)[0]);
     for (const r of this.runners) {
       const a = r.actor, moving = a.step(dt, sp);
-      if (r.load.length) a.mesh.userData.arms[1].rotation.x = -1.3; // tray held up
+      if (r.load.length) a.mesh.userData.arm(1, -0.35, -1.25); // tray held up
       if (r.state === "idle" && this.jobs.length) { r.state = "fetch"; a.goTo(PICKUP); }
       else if (r.state === "fetch" && !moving) {
         if (!this.jobs.length) { this.endRun(r); continue; }
@@ -291,7 +292,7 @@ export class World {
         r.state = "deliver";
         this.nextStop(r);
       } else if (r.state === "deliver" && !moving) {
-        if ((r.wait -= dt) > 0) { a.mesh.userData.arms[1].rotation.x = -1.6; continue; }
+        if ((r.wait -= dt) > 0) { a.mesh.userData.arm(1, -0.9, -0.5); continue; }
         const j = r.load.shift(); // set the order down at the table
         r.tray.userData.slots.children[0]?.removeFromParent();
         if (j) this.deliver(j);
@@ -301,7 +302,7 @@ export class World {
     }
     for (let i = this.trips.length - 1; i >= 0; i--) {
       const tr = this.trips[i], moving = tr.actor.step(dt, sp);
-      if (tr.state !== "back") tr.actor.mesh.userData.arms[1].rotation.x = -1.3;
+      if (tr.state !== "back") tr.actor.mesh.userData.arm(1, -0.35, -1.25);
       if (moving) continue;
       if (tr.state === "out") {
         tr.state = "hand"; tr.wait = 0.6;
@@ -333,10 +334,10 @@ export class World {
     if (!front || !c || c.table == null || this.trips.some((t) => t.job.item === job.item)) { this.deliver(job); return; }
     const actor = new Actor(person(front.look), front);
     actor.walkMul = 1.3;
-    const tray = trayMesh(); at(tray, 0.3, 0.86, 0.22);
+    const tray = trayMesh(); at(tray, 0.22, 1.08, 0.34);
     tray.userData.slots.add(itemMesh(job));
     actor.mesh.userData.body.add(tray);
-    actor.mesh.userData.arms[1].rotation.x = -1.3;
+    actor.mesh.userData.arm(1, -0.35, -1.25);
     this.scene.add(actor.mesh);
     this.shop?.hawkerAway(job.item, true);
     actor.goTo(tableSide(c.table));
@@ -348,7 +349,7 @@ export class World {
     if (!a) return null;
     const v = new THREE.Vector3();
     a.mesh.getWorldPosition(v);
-    v.y += a.mesh.userData.pose === "sit" ? 1.95 : 2.05;
+    v.y += (a.mesh.userData.pose === "sit" ? 1.55 : 1.98) * a.mesh.scale.y;
     return v;
   }
 }
