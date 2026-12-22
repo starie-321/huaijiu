@@ -66,6 +66,18 @@ Reach **5 stars** to win **Kopitiam of the Year**. Short of money? The Ah Long l
 
 The game saves itself in your browser. Choose **Continue** to carry on, even from the middle of a day.
 
+## Updating the game
+
+Stop the server (close its window or press Ctrl+C), then in the game folder:
+
+```bash
+git pull
+```
+
+Start it again with `start.bat` / `./start.sh`. The server tells your browser not to cache the game,
+so the new version loads straight away. If you still see the old screen (for example you started
+the server some other way), press **Ctrl+Shift+R** (Mac: **Cmd+Shift+R**) to force a fresh load.
+
 ## Trouble?
 
 - **"Could not start the kopitiam … check your internet connection"**: the game downloads its engine (Pyodide) and 3D library the first time. Check your connection, then click **Retry**.

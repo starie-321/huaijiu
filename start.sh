@@ -19,4 +19,4 @@ echo "Keep this window open while you play. Press Ctrl+C to stop."
   if command -v open >/dev/null 2>&1; then open "$URL"
   elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL" >/dev/null 2>&1
   else echo "Open ${URL} in your browser."; fi ) &
-exec "$PY" -m http.server "$PORT" --bind 127.0.0.1
+exec "$PY" serve.py "$PORT"
