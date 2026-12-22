@@ -14,7 +14,5 @@ where py >nul 2>nul && (set PY=py -3) || (
   )
 )
 
-echo Huai Jiu Kopitiam is opening at http://localhost:%PORT%/
-echo Keep this window open while you play. Close it to stop.
-start "" "http://localhost:%PORT%/"
+echo Starting Huai Jiu Kopitiam. Keep this window open while you play. Close it to stop.
 %PY% serve.py %PORT%

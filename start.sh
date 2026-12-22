@@ -12,11 +12,5 @@ else
   exit 1
 fi
 
-URL="http://localhost:${PORT}/"
-echo "Huai Jiu Kopitiam is opening at ${URL}"
-echo "Keep this window open while you play. Press Ctrl+C to stop."
-( sleep 1
-  if command -v open >/dev/null 2>&1; then open "$URL"
-  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL" >/dev/null 2>&1
-  else echo "Open ${URL} in your browser."; fi ) &
+echo "Starting Huai Jiu Kopitiam. Keep this window open while you play. Press Ctrl+C to stop."
 exec "$PY" serve.py "$PORT"

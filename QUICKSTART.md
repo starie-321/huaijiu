@@ -68,7 +68,11 @@ The game saves itself in your browser. Choose **Continue** to carry on, even fro
 
 ## Updating the game
 
-Stop the server (close its window or press Ctrl+C), then in the game folder:
+Download the **whole game**, not only `start.bat`: the game is the `js`, `css` and `engine` folders
+next to it. Easiest: https://github.com/starie-321/huaijiu/archive/refs/heads/main.zip, unzip it to a
+new folder, and double-click `start.bat` inside that folder. The title screen shows the version.
+
+If you cloned with git, stop the server (close its window or press Ctrl+C), then in the game folder:
 
 ```bash
 git pull
